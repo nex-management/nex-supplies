@@ -1,0 +1,7 @@
+# supplies.nex-mgmt.com — static site, no framework.
+[build]
+  command = "node tools/build.cjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

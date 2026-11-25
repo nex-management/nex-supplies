@@ -1,0 +1,11 @@
+{
+  "name": "nex-supplies",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nex Group Supplies — static site for supplies.nex-mgmt.com",
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "preview": "node tools/build.cjs --inline",
+    "test": "node tools/build.cjs && python3 tools/functest.py"
+  }
+}

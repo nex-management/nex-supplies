@@ -1,0 +1,9 @@
+dist/
+dist-preview/
+work/
+ref/
+deliver/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
