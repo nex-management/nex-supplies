@@ -1,107 +1,133 @@
-/* Nex Group Supplies — filters + product details dialog (no dependencies) */
+/* Nex Group Supplies — category filters + product details dialog (no dependencies) */
 (function () {
   'use strict';
   var data = JSON.parse(document.getElementById('catalog').textContent);
 
-  /* ---- category filters ---- */
-  document.querySelectorAll('.chips').forEach(function (bar) {
+  /* ---- category filters (each group works on its own grid) ---- */
+  document.querySelectorAll('.filter-tabs').forEach(function (bar) {
     var grid = document.getElementById(bar.getAttribute('data-target'));
     bar.addEventListener('click', function (e) {
-      var chip = e.target.closest('.chip');
-      if (!chip) return;
-      var f = chip.getAttribute('data-filter');
-      bar.querySelectorAll('.chip').forEach(function (c) {
-        var on = c === chip;
-        c.classList.toggle('is-active', on);
-        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var tab = e.target.closest('.ftab');
+      if (!tab) return;
+      var f = tab.getAttribute('data-filter');
+      bar.querySelectorAll('.ftab').forEach(function (t) {
+        var on = t === tab;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-      grid.querySelectorAll('.card').forEach(function (card) {
+      grid.querySelectorAll('.product-card').forEach(function (card) {
         card.hidden = !(f === 'all' || card.getAttribute('data-cat') === f);
       });
     });
   });
 
   /* ---- details dialog ---- */
-  var modal = document.getElementById('modal');
-  var box = modal.querySelector('.modal-box');
-  var els = {
-    img: document.getElementById('modal-img'),
-    title: document.getElementById('modal-title'),
-    desc: document.getElementById('modal-desc'),
-    rows: document.getElementById('modal-rows'),
-    sw: document.getElementById('modal-sw'),
-    cta: document.getElementById('modal-cta')
-  };
+  var overlay = document.getElementById('modal');
+  var box = overlay.querySelector('.modal');
+  var content = document.getElementById('mContent');
   var lastFocus = null;
+  var quietReturn = false; // opened with mouse/touch: give focus back to the card's button without drawing the focus ring
 
-  function row(label, value, cls) {
-    var d = document.createElement('div');
-    var dt = document.createElement('dt'); dt.textContent = label;
-    var dd = document.createElement('dd'); dd.textContent = value; if (cls) dd.className = cls;
-    d.appendChild(dt); d.appendChild(dd);
-    return d;
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function row(label, value, valueCls) {
+    var r = el('div', 'modal-row');
+    r.appendChild(el('span', null, label));
+    r.appendChild(el('span', valueCls || null, value));
+    return r;
+  }
+  function money(n) { return '$' + n.toFixed(2); }
+  function mailto(subject, lines) {
+    return 'mailto:' + data.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join('\r\n'));
+  }
+  function quote(href) {
+    var a = el('a', 'quote-btn', 'Request Wholesale Quote');
+    a.href = href;
+    return a;
+  }
+  function picture(card, alt) {
+    var from = card.querySelector('img');
+    var img = el('img');
+    img.src = from.currentSrc || from.src;
+    img.alt = alt;
+    img.width = from.getAttribute('width');
+    img.height = from.getAttribute('height');
+    return img;
   }
 
-  function open(kind, i, trigger) {
-    var subject;
-    els.rows.textContent = '';
-    els.sw.textContent = '';
-    var cardImg = trigger.querySelector('img');
-    els.img.src = cardImg.currentSrc || cardImg.src;
-    if (kind === 'lock') {
-      var l = data.locks[i]; // [model, cat, desc, material, size, colors]
-      els.img.alt = l[0] + ' RFID hotel door lock';
-      els.title.textContent = l[0];
-      els.desc.textContent = l[2];
-      els.desc.hidden = false;
-      els.rows.appendChild(row('Material', l[3]));
-      if (l[4]) els.rows.appendChild(row('Size', l[4]));
-      els.rows.appendChild(row('Colors', l[5].join(' / ')));
-      l[5].forEach(function (c) {
-        var s = document.createElement('span');
-        var dot = document.createElement('i'); dot.style.background = data.swatches[c];
-        s.appendChild(dot); s.appendChild(document.createTextNode(c));
-        els.sw.appendChild(s);
+  function open(card, viaKeyboard) {
+    var i = +card.getAttribute('data-i');
+    content.textContent = '';
+    if (card.getAttribute('data-kind') === 'lock') {
+      var p = data.locks[i];
+      var img = picture(card, p.id);
+      img.className = 'm-img';
+      content.appendChild(img);
+      var h = el('h3', null, p.id); h.id = 'mTitle';
+      content.appendChild(h);
+      content.appendChild(el('p', 'm-desc', p.desc));
+      content.appendChild(row('Material', p.material));
+      if (p.size) content.appendChild(row('Size', p.size));
+      content.appendChild(row('Colors', p.color));
+      var dots = el('div', 'modal-colors');
+      p.color.split('/').forEach(function (c) {
+        var name = c.trim();
+        var d = el('div', 'modal-cdot');
+        var dot = el('span'); dot.style.background = data.colors[name] || data.colorFallback;
+        d.appendChild(dot); d.appendChild(document.createTextNode(name));
+        dots.appendChild(d);
       });
-      els.sw.hidden = false;
-      subject = 'Wholesale quote request: ' + l[0] + ' RFID door lock';
+      content.appendChild(dots);
+      content.appendChild(quote(mailto('Quote Request: ' + p.id, ['Hello,', '', "I'd like a wholesale quote for model " + p.id + '.', '', '- Number of rooms / units:', '- Preferred color:', '- Property name:', '', 'Thank you'])));
     } else {
-      var n = data.linens[i]; // [slug, name, cat, size, material, finish, case, piece]
-      els.img.alt = n[1];
-      els.title.textContent = n[1];
-      els.desc.hidden = true;
-      els.rows.appendChild(row('Size', n[3]));
-      els.rows.appendChild(row('Material', n[4]));
-      els.rows.appendChild(row('Finish', n[5]));
-      els.rows.appendChild(row('Color', 'Bleached white'));
-      els.rows.appendChild(row('Case price (12 pcs)', '$' + n[6], 'gold'));
-      els.rows.appendChild(row('Per piece', '$' + n[7]));
-      els.sw.hidden = true;
-      subject = 'Wholesale quote request: ' + n[1];
+      var n = data.linens[i];
+      var wrap = el('div', 'm-pic');
+      wrap.appendChild(picture(card, n.name));
+      content.appendChild(wrap);
+      var t = el('h3', null, n.name); t.id = 'mTitle';
+      content.appendChild(t);
+      content.appendChild(row('Size', n.size));
+      content.appendChild(row('Material', n.material, 'm-right'));
+      content.appendChild(row('Finish', n.craft));
+      content.appendChild(row('Color', 'Bleached white'));
+      content.appendChild(row('Case price (12 pcs)', money(n.price * 12), 'm-gold'));
+      content.appendChild(row('Per piece', money(n.price)));
+      content.appendChild(quote(mailto('Quote Request: ' + n.name, ['Hello,', '', "I'd like a wholesale quote for " + n.name + ' (' + n.size + ').', '', '- Quantity:', '- Number of rooms:', '- Property name:', '', 'Thank you'])));
     }
-    modal.classList.toggle('is-linen', kind !== 'lock');
-    els.cta.href = 'mailto:' + data.email + '?subject=' + encodeURIComponent(subject);
-    lastFocus = trigger;
-    modal.hidden = false;
+    lastFocus = card.querySelector('.card-open');
+    quietReturn = !viaKeyboard;
+    box.classList.toggle('quiet', !viaKeyboard); // mouse/touch: focus moves to the close button without a ring
+    overlay.classList.add('open');
     box.scrollTop = 0;
-    modal.querySelector('.modal-x').focus();
+    overlay.querySelector('.modal-close').focus();
   }
 
   function close() {
-    if (modal.hidden) return;
-    modal.hidden = true;
-    if (lastFocus) lastFocus.focus();
+    if (!overlay.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    if (!lastFocus) return;
+    var btn = lastFocus, card = btn.closest('.product-card');
+    if (quietReturn) {
+      card.classList.add('no-ring');
+      btn.addEventListener('blur', function () { card.classList.remove('no-ring'); }, { once: true });
+    }
+    btn.focus({ preventScroll: true });
   }
 
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest('.card-btn');
-    if (btn) { open(btn.getAttribute('data-kind'), +btn.getAttribute('data-i'), btn); return; }
-    if (e.target === modal || e.target.closest('.modal-x')) close();
+    var card = e.target.closest('.product-card');
+    if (card) { open(card, e.detail === 0); return; } // detail 0: activated from the keyboard (Enter/Space on the product name)
+    if (e.target === overlay || e.target.closest('.modal-close')) close();
   });
   document.addEventListener('keydown', function (e) {
-    if (modal.hidden) return;
+    if (!overlay.classList.contains('open')) return;
     if (e.key === 'Escape') { close(); return; }
     if (e.key === 'Tab') { // keep focus inside the dialog
+      box.classList.remove('quiet');
       var f = box.querySelectorAll('button, a[href]');
       var first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }

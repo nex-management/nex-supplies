@@ -8,70 +8,76 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const DIST = path.join(ROOT, 'dist');
 const data = JSON.parse(fs.readFileSync(path.join(SRC, 'data.json'), 'utf8'));
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const mailto = (subject) => `mailto:${data.email}?subject=${encodeURIComponent(subject)}`;
 const imgMeta = JSON.parse(fs.readFileSync(path.join(SRC, 'assets/img/meta.json'), 'utf8'));
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// line breaks in a mail body travel as CRLF (RFC 6068)
+const mailto = (subject, body) => `mailto:${data.email}?subject=${encodeURIComponent(subject)}${body ? '&amp;body=' + encodeURIComponent(body.replace(/\n/g, '\r\n')) : ''}`;
 
-const catLabel = Object.fromEntries(data.lockCats.map((c) => [c.id, c.label]));
-const linCat = Object.fromEntries(data.linenCats.map((c) => [c.id, c]));
-const arrow = '<svg class="arrow" viewBox="0 0 14 14" aria-hidden="true"><path d="M1.5 7h10M7.6 2.9 11.7 7l-4.1 4.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const check = '<svg class="check" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 8.6 6.3 12.6 13.6 3.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const lockLabel = Object.fromEntries(data.lockCats);
+const linenTag = Object.fromEntries(data.linenCats.map(([id, , tag]) => [id, tag]));
+const colors = (s) => s.split('/').map((c) => { const name = c.trim(); return { name, hex: data.colors[name] || data.colorFallback }; });
+const money = (n) => n.toFixed(2);
+const arrow = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 7h8M8 4l3 3-3 3" stroke="var(--gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-const lockCards = data.locks.map(([model, cat, desc, material, size, colors], i) => {
-  const im = imgMeta.locks[model];
+const lockCards = data.locks.map((p, i) => {
+  const [w, h] = imgMeta.locks[p.id];
   return `
-        <li class="card" data-cat="${cat}">
-          <button class="card-btn" type="button" data-kind="lock" data-i="${i}" aria-haspopup="dialog" aria-label="${esc(model)} — details">
-            <span class="card-img"><img src="assets/img/locks/${model.toLowerCase()}.webp" alt="${esc(model)} RFID hotel door lock" width="${im.w}" height="${im.h}" loading="lazy" decoding="async"></span>
-            <span class="card-body">
-              <span class="card-name">${esc(model)}</span>
-              <span class="card-meta"><b>Material:</b> ${esc(material)}</span>${size ? `
-              <span class="card-meta"><b>Size:</b> ${esc(size)}</span>` : ''}
-              <span class="swatches">${colors.map((c) => `<i style="background:${data.swatches[c]}" title="${esc(c)}"></i>`).join('')}</span>
-            </span>
-            <span class="card-foot"><span class="tag">${esc(catLabel[cat])}</span>${arrow}</span>
-          </button>
-        </li>`;
+      <div class="product-card" data-kind="lock" data-i="${i}" data-cat="${p.cat}">
+        <div class="product-img"><img src="assets/img/locks/${p.id.toLowerCase()}.jpg" alt="${esc(p.id)} RFID hotel door lock" width="${w}" height="${h}" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <h3 class="product-name"><button class="card-open" type="button" aria-haspopup="dialog">${esc(p.id)}</button></h3>
+          <div class="product-spec"><strong>Material:</strong> ${esc(p.material)}<br>${p.size ? `<strong>Size:</strong> ${esc(p.size)}` : ''}</div>
+          <div class="color-row">${colors(p.color).map((c) => `<div class="cdot" style="background:${c.hex}" title="${esc(c.name)}"></div>`).join('')}</div>
+        </div>
+        <div class="prod-footer">
+          <span class="cat-pill">${esc(lockLabel[p.cat])}</span>
+          ${arrow}
+        </div>
+      </div>`;
 }).join('');
 
-const linenCards = data.linens.map(([slug, name, cat, size, material, finish, casePrice, piece], i) => {
-  const im = imgMeta.linens[slug];
+const linenCards = data.linens.map((p, i) => {
+  const [w, h] = imgMeta.linens[p.img];
   return `
-        <li class="card card-linen" data-cat="${cat}">
-          <button class="card-btn" type="button" data-kind="linen" data-i="${i}" aria-haspopup="dialog" aria-label="${esc(name)} — details">
-            <span class="card-img"><img src="assets/img/linens/${slug}.webp" alt="${esc(name)}, hotel grade, bleached white" width="${im.w}" height="${im.h}" loading="lazy" decoding="async"></span>
-            <span class="card-body">
-              <span class="card-name">${esc(name)}</span>
-              <span class="card-meta"><b>Size:</b> ${esc(size)}</span>
-              <span class="card-meta">${esc(material)}</span>
-              <span class="price"><b>$${casePrice}</b> <span>/ case of 12</span></span>
-              <span class="piece">$${piece} per piece</span>
-            </span>
-            <span class="card-foot"><span class="tag">${esc(linCat[cat].tag)}</span>${arrow}</span>
-          </button>
-        </li>`;
+      <div class="product-card" data-kind="linen" data-i="${i}" data-cat="${p.grp}">
+        <div class="product-img lin-img"><img src="assets/img/linens/${p.img}.jpg" alt="${esc(p.name)}" width="${w}" height="${h}" loading="lazy" decoding="async"></div>
+        <div class="product-body">
+          <h3 class="product-name"><button class="card-open" type="button" aria-haspopup="dialog">${esc(p.name)}</button></h3>
+          <div class="product-spec"><strong>Size:</strong> ${esc(p.size)}<br>${esc(p.material)}</div>
+          <div class="lin-price">$${money(p.price * 12)} <small>/ case of 12</small></div><div class="lin-piece">$${money(p.price)} per piece</div>
+        </div>
+        <div class="prod-footer"><span class="cat-pill">${esc(linenTag[p.grp])}</span>
+          ${arrow}</div>
+      </div>`;
 }).join('');
 
-const offerCards = data.offers.map(([icon, title, text, live]) => `
-        <div class="offer${live ? ' is-live' : ''}">
-          <span class="offer-icon" aria-hidden="true">${icon}</span>
-          <h3>${esc(title)}</h3>
-          <p>${esc(text)}</p>
-          <span class="badge${live ? '' : ' badge-soon'}">${live ? 'Available now' : 'Coming soon'}</span>
-        </div>`).join('');
+const offerCards = data.offers.map((o) => {
+  const inner = `
+        <div class="cat-icon" aria-hidden="true">${o.icon}</div>
+        <h3 class="cat-name">${esc(o.name)}</h3>
+        <div class="cat-desc">${esc(o.desc)}</div>
+        <span class="cat-status ${o.live ? 'status-live' : 'status-soon'}">${o.live ? 'Available Now' : 'Coming Soon'}</span>
+      `;
+  return o.live ? `
+      <a class="cat-card active" href="${o.href}">${inner}</a>` : `
+      <div class="cat-card">${inner}</div>`;
+}).join('');
 
-const whyCards = data.why.map(([icon, title, text]) => `
-        <div class="why">
-          <span class="why-icon" aria-hidden="true">${icon}</span>
-          <h3>${esc(title)}</h3>
-          <p>${esc(text)}</p>
-        </div>`).join('');
+const whyCards = data.why.map((w) => `
+      <div class="why-card">
+        <div class="why-icon" aria-hidden="true">${w.icon}</div>
+        <h3 class="why-title">${esc(w.title)}</h3>
+        <div class="why-desc">${esc(w.desc)}</div>
+      </div>`).join('');
 
 const features = data.features.map((f) => `
-          <li>${check}<span>${esc(f)}</span></li>`).join('');
+        <li class="kc-feat">
+          <span class="kc-check" aria-hidden="true">✓</span>
+          <span class="kc-feat-t">${esc(f)}</span>
+        </li>`).join('');
 
-const chips = (cats, group) => [`<button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>`]
-  .concat(cats.map((c) => `<button class="chip" type="button" data-filter="${c.id}" aria-pressed="false">${esc(c.label)}</button>`)).join('\n          ');
+const tabs = (cats) => ['<button class="ftab active" type="button" data-filter="all" aria-pressed="true">All</button>']
+  .concat(cats.map(([id, label]) => `<button class="ftab" type="button" data-filter="${id}" aria-pressed="false">${esc(label)}</button>`)).join('\n      ');
 
 // JSON-LD (basic SEO): organisation + product list
 const ld = {
@@ -81,22 +87,25 @@ const ld = {
     { '@type': 'WebSite', '@id': `https://${data.site}/#site`, url: `https://${data.site}/`, name: 'Nex Group Supplies', publisher: { '@id': `https://${data.site}/#org` } },
     {
       '@type': 'ItemList', name: 'Hotel linens & towels — wholesale case pricing',
-      itemListElement: data.linens.map(([slug, name, cat, size, material, finish, casePrice], i) => ({
+      itemListElement: data.linens.map((p, i) => ({
         '@type': 'ListItem', position: i + 1,
-        item: { '@type': 'Product', name: `${name} (case of 12)`, description: `${material}. ${finish}. Size ${size}. Bleached white. Sold by the case of 12.`, image: `https://${data.site}/assets/img/linens/${slug}.webp`, brand: { '@type': 'Brand', name: 'Nex Group Supplies' }, offers: { '@type': 'Offer', price: casePrice, priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `https://${data.site}/#linens` } },
+        item: { '@type': 'Product', name: `${p.name} (case of 12)`, description: `${p.material}. ${p.craft}. Size ${p.size}. Bleached white. Sold by the case of 12.`, image: `https://${data.site}/assets/img/linens/${p.img}.jpg`, brand: { '@type': 'Brand', name: 'Nex Group Supplies' }, offers: { '@type': 'Offer', price: money(p.price * 12), priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `https://${data.site}/#linens` } },
       })),
     },
   ],
 };
 
-let html = fs.readFileSync(path.join(SRC, 'index.template.html'), 'utf8');
+const QUOTE = 'Nex Group Supplies — Quote Request';
 const rep = {
   LOCK_CARDS: lockCards, LINEN_CARDS: linenCards, OFFER_CARDS: offerCards, WHY_CARDS: whyCards, FEATURES: features,
-  LOCK_CHIPS: chips(data.lockCats), LINEN_CHIPS: chips(data.linenCats),
-  MAILTO_QUOTE: mailto('Wholesale quote request'), MAILTO_CARDS: mailto('Custom key cards order'),
-  EMAIL: data.email, SITE: data.site, JSONLD: JSON.stringify(ld),
-  DATA: JSON.stringify({ email: data.email, swatches: data.swatches, lockCats: catLabel, locks: data.locks, linens: data.linens, linenTags: Object.fromEntries(data.linenCats.map((c) => [c.id, c.tag])) }),
-  HERO_W: imgMeta.hero.w, HERO_H: imgMeta.hero.h, KC_W: imgMeta.keycards.w, KC_H: imgMeta.keycards.h, LOGO_W: imgMeta.logo.w, LOGO_H: imgMeta.logo.h,
+  LOCK_TABS: tabs(data.lockCats), LINEN_TABS: tabs(data.linenCats),
+  MAILTO_HERO: mailto(QUOTE),
+  MAILTO_QUOTE: mailto(QUOTE, "Hello,\n\nI'm interested in getting a wholesale quote for:\n\n- Property name:\n- Number of rooms:\n- Products needed:\n\nThank you"),
+  MAILTO_CARDS: mailto('Key Card Order', "Hello,\n\nI'd like to order custom key cards.\n\n- Hotel/Property name:\n- Quantity:\n- Logo file: (attach)\n\nThank you"),
+  EMAIL: data.email, SITE: data.site,
+  JSONLD: JSON.stringify(ld).replace(/</g, '\\u003c'),
+  DATA: JSON.stringify({ email: data.email, colors: data.colors, colorFallback: data.colorFallback, locks: data.locks, linens: data.linens }).replace(/</g, '\\u003c'),
+  HERO_W: imgMeta.hero[0], HERO_H: imgMeta.hero[1], KC_W: imgMeta.keycards[0], KC_H: imgMeta.keycards[1], LOGO_W: imgMeta.logo[0], LOGO_H: imgMeta.logo[1],
 };
 const fill = (tpl) => tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => { if (!(k in rep)) throw new Error('missing ' + k); return rep[k]; });
 
@@ -106,11 +115,9 @@ const ver = (url) => {
   const rel = url.replace(/^\//, '');
   return url + '?v=' + crypto.createHash('sha1').update(fs.readFileSync(path.join(SRC, rel))).digest('hex').slice(0, 8);
 };
-const stamp = (page) => page
-  .replace(/src="(\/?assets\/img\/[^"?]+)"/g, (m, url) => `src="${ver(url)}"`)
-  .replace(/srcset="([^"]+)"/g, (m, list) => 'srcset="' + list.split(',').map((s) => { const [u, d] = s.trim().split(/\s+/); return ver(u) + (d ? ' ' + d : ''); }).join(', ') + '"');
+const stamp = (page) => page.replace(/src="(\/?assets\/img\/[^"?]+)"/g, (m, url) => `src="${ver(url)}"`);
 
-html = stamp(fill(html));
+const html = stamp(fill(fs.readFileSync(path.join(SRC, 'index.template.html'), 'utf8')));
 const notFound = stamp(fill(fs.readFileSync(path.join(SRC, '404.html'), 'utf8')));
 
 fs.rmSync(DIST, { recursive: true, force: true });
@@ -128,14 +135,13 @@ if (process.argv.includes('--inline')) {
   // one self-contained file for previewing (images, fonts, css, js embedded)
   const mime = { '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
   const dataUrl = (rel) => { const p = path.join(DIST, rel.split('?')[0]); return `data:${mime[path.extname(p)]};base64,${fs.readFileSync(p).toString('base64')}`; };
-  let css = fs.readFileSync(path.join(DIST, 'styles.css'), 'utf8').replace(/url\((["']?)(assets\/[^)"']+)\1\)/g, (m, q, rel) => `url(${dataUrl(rel)})`);
-  let one = html
+  const css = fs.readFileSync(path.join(DIST, 'styles.css'), 'utf8').replace(/url\((["']?)(assets\/[^)"']+)\1\)/g, (m, q, rel) => `url(${dataUrl(rel)})`);
+  const one = html
     .replace(/<link rel="stylesheet" href="styles.css[^>]*>/, () => `<style>${css}</style>`)
     .replace(/<script src="app.js[^>]*><\/script>/, () => `<script>${fs.readFileSync(path.join(DIST, 'app.js'), 'utf8')}</script>`)
     .replace(/<link rel="preload"[^>]*>\s*/g, '')
-    .replace(/<link rel="icon"[^>]*>\s*/g, '')
-    .replace(/(src|href)="(assets\/[^"]+)"/g, (m, a, rel) => `${a}="${dataUrl(rel)}"`)
-    .replace(/srcset="([^"]+)"/g, (m, list) => 'srcset="' + list.split(',').map((s) => { const [u, d] = s.trim().split(/\s+/); return dataUrl(u) + (d ? ' ' + d : ''); }).join(', ') + '"');
+    .replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>\s*/g, '')
+    .replace(/src="(assets\/[^"]+)"/g, (m, rel) => `src="${dataUrl(rel)}"`);
   const out = path.join(ROOT, 'dist-preview'); fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'nex-group-supplies-preview.html'), one);
   console.log('preview', (one.length / 1024 / 1024).toFixed(2) + ' MB');

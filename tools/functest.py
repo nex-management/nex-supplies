@@ -6,11 +6,13 @@ Optional - not needed to build or deploy. Needs Python with Playwright (pip inst
 """
 import sys, threading, functools
 from pathlib import Path
+from urllib.parse import unquote
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
 DIST = Path(__file__).resolve().parent.parent / 'dist'
 LOCAL = len(sys.argv) < 2
+MAIL = 'mailto:Mendy@nex-mgmt.com'
 
 
 def header_rules():
@@ -58,6 +60,10 @@ def check(name, cond, extra=''):
     ok = ok and bool(cond)
 
 CSP_SPY = "window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI))"
+LOCKS, LINENS = '[data-target="prodsGrid"]', '[data-target="linGrid"]'
+OPEN = "document.getElementById('modal').classList.contains('open')"
+ROWS = "[...document.querySelectorAll('#mContent .modal-row')].map(d=>d.textContent)"
+QUOTE = "decodeURIComponent(document.querySelector('#mContent .quote-btn').href)"
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(ignore_default_args=['--hide-scrollbars'])
@@ -69,46 +75,66 @@ with sync_playwright() as pw:
     h = resp.headers
     if LOCAL or 'content-security-policy' in h:
         check('security headers sent', all(k in h for k in ('content-security-policy', 'x-content-type-options', 'referrer-policy', 'permissions-policy')), sorted(h))
-    vis = lambda grid: p.evaluate("g=>[...document.querySelectorAll('#'+g+' .card')].filter(c=>!c.hidden).length", grid)
-    check('35 lock cards, 16 linen cards', vis('lock-grid') == 35 and vis('linen-grid') == 16, (vis('lock-grid'), vis('linen-grid')))
-    for f, n in (('classic', 25), ('slim', 3), ('compact', 5), ('induction', 2), ('all', 35)):
-        p.click('[data-target="lock-grid"] [data-filter="%s"]' % f); check('lock filter %s -> %d' % (f, n), vis('lock-grid') == n, vis('lock-grid'))
+    vis = lambda grid: p.evaluate("g=>[...document.querySelectorAll('#'+g+' .product-card')].filter(c=>!c.hidden).length", grid)
+    check('35 lock cards, 16 linen cards', vis('prodsGrid') == 35 and vis('linGrid') == 16, (vis('prodsGrid'), vis('linGrid')))
+    for f, n in (('panel', 25), ('slim', 3), ('compact', 5), ('induction', 2), ('all', 35)):
+        p.click('%s [data-filter="%s"]' % (LOCKS, f)); check('lock filter %s -> %d' % (f, n), vis('prodsGrid') == n, vis('prodsGrid'))
     for f, n in (('towels', 4), ('king', 6), ('double', 6), ('all', 16)):
-        p.click('[data-target="linen-grid"] [data-filter="%s"]' % f); check('linen filter %s -> %d' % (f, n), vis('linen-grid') == n, vis('linen-grid'))
-    check('active chip state', p.evaluate("document.querySelectorAll('.chip.is-active').length") == 2)
-    # dialog: lock
-    p.click('#lock-grid .card:nth-child(3) .card-btn')
-    check('lock dialog opens', p.evaluate("!document.getElementById('modal').hidden"))
-    t = p.evaluate("[document.getElementById('modal-title').textContent, document.getElementById('modal-desc').textContent, [...document.querySelectorAll('#modal-rows div')].map(d=>d.textContent), [...document.querySelectorAll('#modal-sw span')].map(d=>d.textContent), document.getElementById('modal-cta').href]")
-    check('lock dialog content', t[0] == 'DSR723' and t[2] == ['MaterialAluminum Alloy', 'Size300×75mm', 'ColorsGun Black / Red Bronze'] and t[3] == ['Gun Black', 'Red Bronze'], t)
-    check('lock dialog swatch colours applied', p.evaluate("[...document.querySelectorAll('#modal-sw i')].every(i=>getComputedStyle(i).backgroundColor!=='rgba(0, 0, 0, 0)')"))
-    check('dialog picture is the card picture', p.evaluate("(()=>{const m=document.getElementById('modal-img');return m.naturalWidth>0&&m.src===document.querySelector('#lock-grid .card:nth-child(3) img').src})()"))
-    check('dialog focus moved inside', p.evaluate("document.activeElement.classList.contains('modal-x')"))
+        p.click('%s [data-filter="%s"]' % (LINENS, f)); check('linen filter %s -> %d' % (f, n), vis('linGrid') == n, vis('linGrid'))
+    check('one active tab per group', p.evaluate("document.querySelectorAll('.ftab.active').length") == 2)
+
+    # dialog: lock, opened with the mouse
+    p.click('#prodsGrid .product-card:nth-child(3)')
+    check('lock dialog opens', p.evaluate(OPEN))
+    t = p.evaluate("[document.getElementById('mTitle').textContent, document.querySelector('#mContent .m-desc').textContent, %s, [...document.querySelectorAll('#mContent .modal-cdot')].map(d=>d.textContent), %s]" % (ROWS, QUOTE))
+    check('lock dialog content', t[0] == 'DSR723' and t[1] == 'Glass-look card panel with lever handle.' and t[2] == ['MaterialAluminum Alloy', 'Size300×75mm', 'ColorsGun Black / Red Bronze'] and t[3] == ['Gun Black', 'Red Bronze'], t)
+    check('lock quote e-mail', t[4] == MAIL + "?subject=Quote Request: DSR723&body=Hello,\r\n\r\nI'd like a wholesale quote for model DSR723.\r\n\r\n- Number of rooms / units:\r\n- Preferred color:\r\n- Property name:\r\n\r\nThank you", repr(t[4]))
+    check('dialog colour dots painted', p.evaluate("[...document.querySelectorAll('#mContent .modal-cdot span')].map(i=>getComputedStyle(i).backgroundColor)") == ['rgb(44, 44, 44)', 'rgb(139, 69, 19)'])
+    check('dialog picture is the card picture', p.evaluate("(()=>{const m=document.querySelector('#mContent img');return m.naturalWidth>0&&m.src===document.querySelector('#prodsGrid .product-card:nth-child(3) img').src})()"))
+    check('focus moved into the dialog, no ring after a mouse click', p.evaluate("document.activeElement.classList.contains('modal-close') && getComputedStyle(document.activeElement).outlineStyle==='none'"))
     p.keyboard.press('Tab'); p.keyboard.press('Tab')
-    check('focus trapped in dialog', p.evaluate("!!document.activeElement.closest('.modal-box')"))
-    p.keyboard.press('Escape'); check('Escape closes + focus returns', p.evaluate("document.getElementById('modal').hidden && document.activeElement.classList.contains('card-btn')"))
-    # no-size lock
-    p.click('#lock-grid .card:nth-child(6) .card-btn'); t = p.evaluate("[...document.querySelectorAll('#modal-rows div')].map(d=>d.textContent)")
+    check('focus stays inside the dialog', p.evaluate("!!document.activeElement.closest('.modal')"))
+    p.keyboard.press('Escape')
+    check('Escape closes, focus back on the card without a ring (opened by mouse)', p.evaluate("!%s && document.activeElement.matches('#prodsGrid .product-card:nth-child(3) .card-open') && getComputedStyle(document.activeElement.closest('.product-card')).outlineStyle==='none'" % OPEN))
+    # lock without a size
+    p.click('#prodsGrid .product-card:nth-child(6)'); t = p.evaluate(ROWS)
     check('lock without size has 2 rows', t == ['MaterialZinc Alloy', 'ColorsBlack / Silver'], t)
-    p.mouse.click(30, 300); check('backdrop click closes', p.evaluate("document.getElementById('modal').hidden"))
+    p.mouse.click(30, 300); check('click outside closes', p.evaluate('!' + OPEN))
     # dialog: linen
-    p.click('#linen-grid .card:nth-child(8) .card-btn')
-    t = p.evaluate("[document.getElementById('modal-title').textContent, [...document.querySelectorAll('#modal-rows div')].map(d=>d.textContent), document.getElementById('modal-desc').hidden, document.getElementById('modal-sw').hidden, decodeURIComponent(document.getElementById('modal-cta').href)]")
-    check('linen dialog content', t[0] == 'King Pillow' and t[1] == ['Size20×36"', 'MaterialCotton downproof 233TC shell, 1300g microfiber fill', 'FinishSatin piping', 'ColorBleached white', 'Case price (12 pcs)$110.04', 'Per piece$9.17'] and t[2] and t[3], t)
-    p.click('.modal-x'); check('X closes', p.evaluate("document.getElementById('modal').hidden"))
+    p.click('#linGrid .product-card:nth-child(8)')
+    t = p.evaluate("[document.getElementById('mTitle').textContent, %s, %s]" % (ROWS, QUOTE))
+    check('linen dialog content', t[0] == 'King Pillow' and t[1] == ['Size20×36"', 'MaterialCotton downproof 233TC shell, 1300g microfiber fill', 'FinishSatin piping', 'ColorBleached white', 'Case price (12 pcs)$110.04', 'Per piece$9.17'], t)
+    check('linen quote e-mail', t[2] == MAIL + "?subject=Quote Request: King Pillow&body=Hello,\r\n\r\nI'd like a wholesale quote for King Pillow (20×36\").\r\n\r\n- Quantity:\r\n- Number of rooms:\r\n- Property name:\r\n\r\nThank you", repr(t[2]))
+    p.click('.modal-close'); check('✕ closes', p.evaluate('!' + OPEN))
+    # keyboard only: Tab to a card, Enter opens, Escape returns with a visible ring
+    p.evaluate("document.querySelector('#linGrid .product-card:nth-child(1) .card-open').focus()"); p.keyboard.press('Tab'); p.keyboard.press('Enter')
+    check('Enter on a card opens its details, close button shows its ring', p.evaluate(OPEN + " && document.getElementById('mTitle').textContent==='Hand Towel' && getComputedStyle(document.activeElement).outlineStyle==='solid'"))
+    p.keyboard.press('Escape')
+    check('keyboard: focus returns to the card with a visible ring', p.evaluate("document.activeElement.matches('#linGrid .product-card:nth-child(2) .card-open') && getComputedStyle(document.activeElement.closest('.product-card')).outlineStyle==='solid'"))
+    p.keyboard.press('Space'); check('Space on a card opens its details', p.evaluate(OPEN)); p.keyboard.press('Escape')
+
+    # prices on the cards
+    prices = p.evaluate("[...document.querySelectorAll('#linGrid .product-card')].map(c=>[c.querySelector('.product-name').textContent, c.querySelector('.lin-price').textContent.trim(), c.querySelector('.lin-piece').textContent])")
+    check('linen prices', prices[0] == ['Bath Towel', '$67.32 / case of 12', '$5.61 per piece'] and prices[5] == ['King Flat Sheet', '$181.80 / case of 12', '$15.15 per piece'] and prices[13] == ['Double Pillow', '$97.20 / case of 12', '$8.10 per piece'], (prices[0], prices[5], prices[13]))
+
     # links
-    links = p.evaluate("[...document.querySelectorAll('a[href]')].map(a=>[a.textContent.trim().slice(0,24), a.getAttribute('href')])")
-    anchors = [h for _, h in links if h.startswith('#')]
+    links = p.evaluate("[...document.querySelectorAll('a[href]')].map(a=>[a.textContent.trim().replace(/\\s+/g,' ').slice(0,24), a.getAttribute('href')])")
+    anchors = [h for _, h in links if h.startswith('#') and len(h) > 1]
     missing = [h for h in anchors if not p.evaluate("h=>!!document.querySelector(h)", h)]
     check('all in-page anchors resolve', not missing, missing)
+    by = {t: unquote(h) for t, h in links}
+    check('hero quote e-mail', by['Request Quote'] == MAIL + '?subject=Nex Group Supplies — Quote Request', by['Request Quote'])
+    check('key-card order e-mail', by['Order Custom Cards'] == MAIL + "?subject=Key Card Order&body=Hello,\r\n\r\nI'd like to order custom key cards.\r\n\r\n- Hotel/Property name:\r\n- Quantity:\r\n- Logo file: (attach)\r\n\r\nThank you", repr(by['Order Custom Cards']))
+    check('contact e-mail', by['Email for a Quote'] == MAIL + "?subject=Nex Group Supplies — Quote Request&body=Hello,\r\n\r\nI'm interested in getting a wholesale quote for:\r\n\r\n- Property name:\r\n- Number of rooms:\r\n- Products needed:\r\n\r\nThank you", repr(by['Email for a Quote']))
+    check('footer contact + category links', by['Contact'] == MAIL and [h for _, h in links if _.startswith(('🔐', '🛏'))] == ['#products', '#linens'], (by['Contact'], [h for _, h in links if _.startswith(('🔐', '🛏'))]))
     print('   links:', links)
-    imgs = p.evaluate("[...document.images].filter(i=>!i.alt && !i.closest('[aria-hidden]') && i.id!=='modal-img').length")
+    imgs = p.evaluate("[...document.images].filter(i=>!i.alt).length")
     check('images have alt text', imgs == 0, imgs)
-    check('one h1, heading order', p.evaluate("document.querySelectorAll('h1').length") == 1)
+    check('one h1, six section headings, every product name is a heading with a button', p.evaluate("[document.querySelectorAll('h1').length, document.querySelectorAll('h2').length, document.querySelectorAll('h3.product-name > button.card-open').length]") == [1, 6, 51])
     # every picture: fingerprinted link, loads, cached for a year
     p.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')")
     p.wait_for_function("[...document.images].every(i=>i.complete)", timeout=20000)
-    pics = p.evaluate("[...document.images].filter(i=>i.id!=='modal-img').map(i=>[i.getAttribute('src'), i.naturalWidth])")
+    pics = p.evaluate("[...document.images].filter(i=>!i.closest('#mContent')).map(i=>[i.getAttribute('src'), i.naturalWidth])")
     bad = [s for s, w in pics if w == 0 or '?v=' not in s]
     check('%d pictures load, each with a fingerprinted link' % len(pics), len(pics) == 55 and not bad, bad or len(pics))
     if LOCAL:
@@ -117,15 +143,15 @@ with sync_playwright() as pw:
         r = p.request.get(URL + 'styles.css'); check('stylesheet not pinned in cache', 'immutable' not in r.headers.get('cache-control', ''), r.headers.get('cache-control'))
     check('no console errors / failed requests', not errs and not failed, (errs, failed))
     check('nothing blocked by the security policy', p.evaluate("window.__csp") == [], p.evaluate("window.__csp"))
-    # anchor scroll offset: section heading not hidden under header
+    # menu link: the section's label must stay visible below the sticky bar
     p.click('.nav-links a[href="#linens"]'); p.wait_for_timeout(300)
-    y = p.evaluate("document.querySelector('#linens').getBoundingClientRect().top"); check('anchor scroll leaves room for the fixed header', 60 <= y <= 80, y)
+    y = p.evaluate("[document.querySelector('nav').getBoundingClientRect().bottom, document.querySelector('#linens .section-label').getBoundingClientRect().top]"); check('menu link: section label visible below the bar', y[1] > y[0] + 8, y)
     # responsive: no horizontal overflow at common widths
     for w in (320, 360, 390, 414, 768, 820, 1024, 1280, 1920):
         p.set_viewport_size({'width': w, 'height': 800}); p.wait_for_timeout(120)
-        sw = p.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
-        cols = p.evaluate("getComputedStyle(document.getElementById('lock-grid')).gridTemplateColumns.split(' ').length")
-        check('no horizontal overflow at %dpx (grid %d cols)' % (w, cols), sw[0] <= sw[1], sw)
+        sw = p.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth, document.body.scrollWidth]")
+        cols = p.evaluate("getComputedStyle(document.getElementById('prodsGrid')).gridTemplateColumns.split(' ').length")
+        check('no horizontal overflow at %dpx (grid %d cols)' % (w, cols), sw[0] <= sw[1] and sw[2] <= sw[1], sw)
 
     # 404 page (unknown address, two folders deep so that relative links would break)
     q = b.new_context(viewport={'width': 1440, 'height': 900}).new_page()
@@ -135,13 +161,13 @@ with sync_playwright() as pw:
     r = q.goto(URL + 'no/such-page', wait_until='load')
     errs4 = [e for e in errs4 if '404' not in e]  # the browser itself logs the 404 status of the address
     check('unknown address answers 404 with our page', r.status == 404 and q.evaluate("document.querySelector('h1').textContent") == 'Page not found', r.status)
-    check('404 page: styled, logo loads, not indexed', q.evaluate("getComputedStyle(document.body).backgroundColor==='rgb(9, 9, 11)' && document.querySelector('.logo img').naturalWidth>0 && document.querySelector('meta[name=robots]').content==='noindex'"))
+    check('404 page: styled, logo loads, not indexed', q.evaluate("getComputedStyle(document.body).backgroundColor==='rgb(9, 8, 10)' && document.querySelector('.nav-logo img').naturalWidth>0 && document.querySelector('meta[name=robots]').content==='noindex'"))
     check('404 page: no errors, nothing blocked', not errs4 and not failed4 and q.evaluate("window.__csp") == [], (errs4, failed4))
     for w in (320, 390, 1440):
         q.set_viewport_size({'width': w, 'height': 800}); q.wait_for_timeout(120)
         sw = q.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]"); check('404 page: no horizontal overflow at %dpx' % w, sw[0] <= sw[1], sw)
-    q.click('a.btn-gold.btn-lg'); q.wait_for_load_state('load')
-    check('404 page: button leads home', q.url.rstrip('/') == URL.rstrip('/') and q.evaluate("document.querySelectorAll('#lock-grid .card').length") == 35, q.url)
+    q.click('.hero-actions .btn-primary'); q.wait_for_load_state('load')
+    check('404 page: button leads home', q.url.rstrip('/') == URL.rstrip('/') and q.evaluate("document.querySelectorAll('#prodsGrid .product-card').length") == 35, q.url)
     b.close()
 print('ALL OK' if ok else 'SOME FAILED')
 sys.exit(0 if ok else 1)

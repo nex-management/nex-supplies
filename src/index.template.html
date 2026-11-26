@@ -6,7 +6,7 @@
 <title>Nex Group Supplies — Wholesale Hotel Supplies: RFID Door Locks, Linens &amp; Key Cards</title>
 <meta name="description" content="Hotel supplies direct from the factory, for hotel and motel operators: 35 RFID door lock models with full system, hotel-grade linens and towels by the case, and custom printed PVC key cards. Wholesale pricing, no middlemen.">
 <link rel="canonical" href="https://{{SITE}}/">
-<meta name="theme-color" content="#09090b">
+<meta name="theme-color" content="#09080a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nex Group Supplies">
@@ -26,134 +26,163 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav" id="top-nav">
-  <div class="wrap nav-in">
-    <a class="logo" href="#top" aria-label="Nex Group Supplies — home"><img src="assets/img/logo.webp" alt="Nex Group Supplies" width="{{LOGO_W}}" height="{{LOGO_H}}"></a>
-    <nav class="nav-links" aria-label="Sections">
-      <a href="#products">Products</a>
-      <a href="#linens">Linens</a>
-      <a href="#why">Why Us</a>
-      <a href="#keycards">Key Cards</a>
-    </nav>
-    <a class="btn btn-gold nav-cta" href="#contact">Get Quote</a>
+<!-- NAV -->
+<nav aria-label="Main">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo" aria-label="Nex Group Supplies — top of page">
+      <img src="assets/img/logo.png" alt="Nex Group Supplies" width="{{LOGO_W}}" height="{{LOGO_H}}">
+    </a>
+    <div class="nav-links">
+      <a href="#products" class="hide-sm">Products</a>
+      <a href="#linens" class="hide-sm">Linens</a>
+      <a href="#why" class="hide-sm">Why Us</a>
+      <a href="#keycards" class="hide-sm">Key Cards</a>
+      <a href="#contact" class="nav-cta">Get Quote</a>
+    </div>
   </div>
-</header>
+</nav>
 
 <main id="main">
 
-<section class="hero" id="top">
-  <div class="hero-photo" aria-hidden="true">
-    <picture>
-      <source type="image/webp" srcset="assets/img/hero-656.webp 656w, assets/img/hero-984.webp 984w, assets/img/hero-1312.webp 1312w, assets/img/hero-1968.webp 1968w" sizes="(min-aspect-ratio: 21/10) 55vw, 124vh">
-      <img src="assets/img/hero-1312.jpg" alt="" width="{{HERO_W}}" height="{{HERO_H}}" fetchpriority="high" decoding="async">
-    </picture>
-  </div>
-  <div class="wrap-p hero-in">
-    <p class="eyebrow eyebrow-rule">Hotel Supply — Wholesale Direct</p>
-    <h1><span class="t-gold">Premium</span><br>supplies.<br><span class="t-steel">Hotel grade.</span><br>Factory price.</h1>
-    <p class="lead">From RFID door lock systems to linens, towels, and hotel essentials — sourced directly for hotel and motel operators. No middlemen. Full systems included.</p>
-    <div class="hero-cta">
-      <a class="btn btn-gold btn-lg btn-glow" href="#products">Browse Products</a>
-      <a class="btn btn-ghost btn-lg" href="#contact">Request Quote</a>
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-img"><img src="assets/img/hero.jpg" alt="Premium hotel room" width="{{HERO_W}}" height="{{HERO_H}}" fetchpriority="high"></div>
+  <div class="hero-inner">
+    <div class="hero-content">
+      <p class="hero-eyebrow">Hotel Supply — Wholesale Direct</p>
+      <h1>
+        <span class="gold">Premium</span><br>
+        supplies.<br>
+        <span class="steel">Hotel grade.</span><br>
+        <strong>Factory price.</strong>
+      </h1>
+      <p class="hero-sub">From RFID door lock systems to linens, towels, and hotel essentials — sourced directly for hotel and motel operators. No middlemen. Full systems included.</p>
+      <div class="hero-actions">
+        <a href="#products" class="btn-primary">Browse Products</a>
+        <a href="{{MAILTO_HERO}}" class="btn-outline">Request Quote</a>
+      </div>
+      <div class="hero-tags">
+        <span class="hero-tag">Hotel Operators</span>
+        <span class="hero-tag">Wholesale Pricing</span>
+      </div>
     </div>
-    <ul class="hero-chips">
-      <li>Hotel Operators</li>
-      <li>Wholesale Pricing</li>
-    </ul>
   </div>
 </section>
 
-<section class="sec sec-alt sec-offer" id="offer" aria-labelledby="offer-h">
+<div class="divider"></div>
+
+<!-- CATEGORIES -->
+<section class="cats-section" aria-labelledby="offer-h">
   <div class="wrap">
-    <p class="eyebrow">What we offer</p>
-    <h2 id="offer-h">Hotel supplies, <span>direct from factory</span></h2>
-    <div class="offers">{{OFFER_CARDS}}
+    <p class="section-label">What We Offer</p>
+    <h2 class="section-title" id="offer-h">Hotel supplies, <span class="soft">direct from factory</span></h2>
+    <div class="cats-grid">{{OFFER_CARDS}}
     </div>
   </div>
 </section>
 
-<section class="sec sec-grid" id="products" aria-labelledby="products-h">
-  <div class="wrap-p">
-    <p class="eyebrow">RFID Door Locks</p>
-    <h2 id="products-h">35 Models, <span>every property style</span></h2>
-    <div class="chips" role="group" aria-label="Filter lock models" data-target="lock-grid">
-          {{LOCK_CHIPS}}
+<div class="divider"></div>
+
+<!-- PRODUCTS -->
+<section class="products-section" id="products" aria-labelledby="products-h">
+  <div class="products-inner">
+    <p class="section-label">RFID Door Locks</p>
+    <h2 class="section-title" id="products-h">35 Models, <span class="soft">every property style</span></h2>
+    <div class="filter-tabs" role="group" aria-label="Filter lock models" data-target="prodsGrid">
+      {{LOCK_TABS}}
     </div>
-    <ul class="grid" id="lock-grid">{{LOCK_CARDS}}
-    </ul>
+    <div class="products-grid" id="prodsGrid">{{LOCK_CARDS}}
+    </div>
   </div>
 </section>
 
-<section class="sec sec-grid sec-linens" id="linens" aria-labelledby="linens-h">
-  <div class="wrap-p">
-    <p class="eyebrow">Linens &amp; Towels</p>
-    <h2 id="linens-h">Hotel-grade bedding, <span>bleached white</span></h2>
-    <div class="chips" role="group" aria-label="Filter linens" data-target="linen-grid">
-          {{LINEN_CHIPS}}
+<div class="divider"></div>
+
+<!-- LINENS -->
+<section class="products-section" id="linens" aria-labelledby="linens-h">
+  <div class="products-inner">
+    <p class="section-label">Linens &amp; Towels</p>
+    <h2 class="section-title" id="linens-h">Hotel-grade bedding, <span class="soft">bleached white</span></h2>
+    <div class="filter-tabs" id="linTabs" role="group" aria-label="Filter linens" data-target="linGrid">
+      {{LINEN_TABS}}
     </div>
-    <ul class="grid" id="linen-grid">{{LINEN_CARDS}}
-    </ul>
-    <p class="footnote">Packed and sold by the case of 12. Volume pricing for multi-property programs. Final quote depends on quantities and delivery location.</p>
+    <div class="products-grid" id="linGrid">{{LINEN_CARDS}}
+    </div>
+    <p class="lin-note">Packed and sold by the case of 12. Volume pricing for multi-property programs. Final quote depends on quantities and delivery location.</p>
   </div>
 </section>
 
-<section class="sec sec-alt sec-why" id="why" aria-labelledby="why-h">
+<div class="divider"></div>
+
+<!-- WHY US -->
+<section class="why-section" id="why" aria-labelledby="why-h">
   <div class="wrap">
-    <p class="eyebrow">Why Nex Group Supplies</p>
-    <h2 id="why-h">Built by hotel operators, <span>for hotel operators</span></h2>
-    <div class="whys">{{WHY_CARDS}}
+    <p class="section-label">Why Nex Group Supplies</p>
+    <h2 class="section-title" id="why-h">Built by hotel operators, <span class="soft">for hotel operators</span></h2>
+    <div class="why-grid">{{WHY_CARDS}}
     </div>
   </div>
 </section>
 
-<section class="sec sec-keycards" id="keycards" aria-labelledby="keycards-h">
-  <div class="wrap">
-    <p class="eyebrow">Key Cards</p>
-    <h2 id="keycards-h">Custom printed, <span>hotel-grade PVC</span></h2>
-    <figure class="kc">
-      <img src="assets/img/keycards.webp" alt="Two printed PVC hotel key cards: a La Quinta by Wyndham card and a Nex Group Management card" width="{{KC_W}}" height="{{KC_H}}" loading="lazy" decoding="async">
-      <figcaption>Real product samples — used in La Quinta properties</figcaption>
-    </figure>
-    <ul class="features">{{FEATURES}}
-    </ul>
-    <p class="center"><a class="btn btn-gold btn-md btn-glow" href="{{MAILTO_CARDS}}">Order Custom Cards</a></p>
+<div class="divider"></div>
+
+<!-- KEY CARDS -->
+<section class="cards-section" id="keycards" aria-labelledby="keycards-h">
+  <div class="cards-inner">
+    <p class="section-label">Key Cards</p>
+    <h2 class="section-title" id="keycards-h">Custom printed, <span class="soft">hotel-grade PVC</span></h2>
+    <div class="kc-wrap">
+      <figure class="kc-sample">
+        <img src="assets/img/keycards.jpg" alt="Sample key cards — La Quinta and Nex Group Management" width="{{KC_W}}" height="{{KC_H}}" loading="lazy" decoding="async">
+        <figcaption class="kc-cap">
+          <div>Real product samples — used in La Quinta properties</div>
+        </figcaption>
+      </figure>
+      <ul class="kc-feats">{{FEATURES}}
+      </ul>
+      <div class="kc-cta">
+        <a href="{{MAILTO_CARDS}}" class="btn-primary">Order Custom Cards</a>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="sec sec-alt sec-cta" id="contact" aria-labelledby="contact-h">
-  <div class="wrap">
-    <p class="eyebrow">Get started</p>
-    <h2 id="contact-h">Ready to cut your<br><span class="t-goldflat">supply costs?</span></h2>
-    <p class="cta-text">Send us your room count and product needs. We'll send a wholesale quote within 24 hours.</p>
-    <p><a class="btn btn-gold btn-md btn-glow" href="{{MAILTO_QUOTE}}">Email for a quote</a></p>
-    <p class="cta-small"><a href="mailto:{{EMAIL}}">{{EMAIL}}</a> · {{SITE}}</p>
+<div class="divider"></div>
+
+<!-- CTA -->
+<section class="cta-section" id="contact" aria-labelledby="contact-h">
+  <div class="cta-inner">
+    <p class="section-label">Get Started</p>
+    <h2 class="cta-title" id="contact-h">Ready to cut your<br><span class="gold-t">supply costs?</span></h2>
+    <p class="cta-sub">Send us your room count and product needs. We'll send a wholesale quote within 24 hours.</p>
+    <a href="{{MAILTO_QUOTE}}" class="btn-primary">Email for a Quote</a>
+    <p class="cta-note"><a href="mailto:{{EMAIL}}">{{EMAIL}}</a> · {{SITE}}</p>
   </div>
 </section>
 
 </main>
 
-<footer class="foot">
-  <div class="wrap foot-in">
-    <a class="logo logo-foot" href="#top" aria-label="Nex Group Supplies — back to top"><img src="assets/img/logo.webp" alt="Nex Group Supplies" width="{{LOGO_W}}" height="{{LOGO_H}}" loading="lazy"></a>
-    <nav class="foot-links" aria-label="Footer">
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <img src="assets/img/logo.png" alt="Nex Group Supplies" width="{{LOGO_W}}" height="{{LOGO_H}}" loading="lazy">
+    </div>
+    <div class="footer-links">
       <a href="#products">Products</a>
       <a href="#why">Why Us</a>
       <a href="#keycards">Key Cards</a>
-      <a href="#contact">Contact</a>
-    </nav>
-    <p class="copy">© 2026 Nex Group Supplies · A Nexgroupe Company</p>
+      <a href="mailto:{{EMAIL}}">Contact</a>
+    </div>
+    <div class="footer-copy">© 2026 Nex Group Supplies · A Nexgroupe Company</div>
   </div>
 </footer>
 
-<div class="modal" id="modal" hidden>
-  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <button class="modal-x" type="button" aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-    <div class="modal-img"><img id="modal-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""></div>
-    <h3 id="modal-title"></h3>
-    <p class="modal-desc" id="modal-desc"></p>
-    <dl class="modal-rows" id="modal-rows"></dl>
-    <div class="modal-sw" id="modal-sw"></div>
-    <a class="btn btn-gold btn-block" id="modal-cta" href="#">Request Wholesale Quote</a>
+<!-- PRODUCT DETAILS -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="modal-close" type="button" aria-label="Close">✕</button>
+    <div id="mContent"></div>
   </div>
 </div>
 

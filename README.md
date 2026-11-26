@@ -2,6 +2,10 @@
 
 Static one-page site (plain HTML / CSS / JS, no framework, no runtime dependencies).
 
+It reproduces the company's original page one-to-one: the original style rules are kept unchanged in
+`src/styles.css`, and the pictures are the original files. The build adds what a public site needs on top
+(content already in the HTML for search engines, pictures loaded as you scroll, keyboard access, security headers).
+
 ## Build
 
 ```
@@ -17,11 +21,12 @@ Every production deploy costs Netlify credits, so collect changes on a branch, o
 
 | Path | What |
 | --- | --- |
-| `src/data.json` | All editable content: 35 lock models, 16 linens with case prices, cards, key-card features, e-mail address |
+| `src/data.json` | All editable content: 35 lock models, 16 linens with piece prices, cards, key-card features, e-mail address |
 | `src/index.template.html` | Page skeleton (placeholders are filled by the build) |
 | `src/404.html` | Page shown for unknown addresses |
-| `src/styles.css`, `src/app.js` | Styling; category filters + details dialog |
-| `src/assets/img` | Optimised pictures (WebP), logo, share image |
+| `src/styles.css` | Part 1 fonts, Part 2 the original rules (unchanged), Part 3 additions |
+| `src/app.js` | Category filters + details dialog |
+| `src/assets/img` | Original pictures (locks 400×300, linens 800×600), logo, share image |
 | `src/assets/fonts` | Manrope (variable, self-hosted, SIL OFL) |
 | `src/_headers` | Caching and security headers (Netlify) |
 | `tools/build.cjs` | Build script |
@@ -29,15 +34,17 @@ Every production deploy costs Netlify credits, so collect changes on a branch, o
 
 ## Editing content
 
-* Price or text change: edit `src/data.json`, rebuild.
-* Replace a product picture: put a new `.webp` with the same file name in `src/assets/img/locks` or `src/assets/img/linens`
-  and update its size in `src/assets/img/meta.json`. The build adds a fingerprint to every picture link, so visitors
-  get the new picture straight away even though pictures are cached for a year.
+* Price or text change: edit `src/data.json`, rebuild. Linen prices are per piece; the case price (×12) is calculated.
+* New lock model: add it to `locks` in `src/data.json`, put its picture in `src/assets/img/locks/<model in lower case>.jpg`
+  and add its size to `src/assets/img/meta.json`. Colour names must exist in `colors`.
+* Replace a picture: same file name, and update its size in `src/assets/img/meta.json` if it changed. The build adds a
+  fingerprint to every picture link, so visitors get the new picture straight away even though pictures are cached for a year.
 * Contact address: `email` in `src/data.json`.
 * Adding an outside script, font or embed: allow its address in the `Content-Security-Policy` line of `src/_headers`,
   otherwise browsers will block it.
 
 ## Notes
 
-* Product pictures are web-sized captures of the original page; swap in the source files whenever they are available.
 * Icons in the "What we offer" and "Why" cards are emoji, so they follow the visitor's device.
+* One deliberate difference from the original page: choosing a lock category no longer switches off the highlight of the
+  linens "All" tab (each filter group keeps its own state).
