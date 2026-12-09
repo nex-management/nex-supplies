@@ -17,6 +17,16 @@ const lockLabel = Object.fromEntries(data.lockCats);
 const linenTag = Object.fromEntries(data.linenCats.map(([id, , tag]) => [id, tag]));
 const colors = (s) => s.split('/').map((c) => { const name = c.trim(); return { name, hex: data.colors[name] || data.colorFallback }; });
 const money = (n) => n.toFixed(2);
+// "Coming Soon" (data.json comingSoon: the sections not on sale yet, any of "locks", "linens", "furniture"): their
+// products show "Coming Soon" instead of the price, their details dialog has no prices and no quote button, and their
+// prices are left out of the build. [] (or no comingSoon) = everything on sale.
+const SECTIONS = ['locks', 'linens', 'furniture'];
+const soonList = data.comingSoon === undefined ? [] : data.comingSoon;
+if (!Array.isArray(soonList) || soonList.some((s) => !SECTIONS.includes(s))) {
+  throw new Error(`src/data.json: comingSoon must be a list of sections (${SECTIONS.join(', ')}), got ${JSON.stringify(data.comingSoon)}`);
+}
+const soon = Object.fromEntries(SECTIONS.map((s) => [s, soonList.includes(s)]));
+const soonTag = '<div class="soon-row"><span class="cat-status status-soon soon-tag">Coming Soon</span></div>';
 const arrow = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 7h8M8 4l3 3-3 3" stroke="var(--gold)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const lockCards = data.locks.map((p, i) => {
@@ -27,7 +37,7 @@ const lockCards = data.locks.map((p, i) => {
         <div class="product-body">
           <h3 class="product-name"><button class="card-open" type="button" aria-haspopup="dialog">${esc(p.id)}</button></h3>
           <div class="product-spec"><strong>Material:</strong> ${esc(p.material)}<br>${p.size ? `<strong>Size:</strong> ${esc(p.size)}` : ''}</div>
-          <div class="color-row">${colors(p.color).map((c) => `<div class="cdot" style="background:${c.hex}" title="${esc(c.name)}"></div>`).join('')}</div>
+          <div class="color-row">${colors(p.color).map((c) => `<div class="cdot" style="background:${c.hex}" title="${esc(c.name)}"></div>`).join('')}</div>${soon.locks ? soonTag : ''}
         </div>
         <div class="prod-footer">
           <span class="cat-pill">${esc(lockLabel[p.cat])}</span>
@@ -44,7 +54,7 @@ const linenCards = data.linens.map((p, i) => {
         <div class="product-body">
           <h3 class="product-name"><button class="card-open" type="button" aria-haspopup="dialog">${esc(p.name)}</button></h3>
           <div class="product-spec"><strong>Size:</strong> ${esc(p.size)}<br>${esc(p.material)}</div>
-          <div class="lin-price">$${money(p.price * 12)} <small>/ case of 12</small></div><div class="lin-piece">$${money(p.price)} per piece</div>
+          ${soon.linens ? soonTag : `<div class="lin-price">$${money(p.price * 12)} <small>/ case of 12</small></div><div class="lin-piece">$${money(p.price)} per piece</div>`}
         </div>
         <div class="prod-footer"><span class="cat-pill">${esc(linenTag[p.grp])}</span>
           ${arrow}</div>
@@ -67,7 +77,7 @@ const furnCards = data.furniture.map((p, i) => {
         <div class="product-img furn-img${p.pair ? ' pair' : ''}">${img(a)}${p.pair ? img(b) : ''}</div>
         <div class="product-body">
           <h3 class="product-name"><button class="card-open" type="button" aria-haspopup="dialog">${esc(p.name)}</button></h3>
-          <div class="product-spec">Price on request</div>
+          ${soon.furniture ? soonTag : '<div class="product-spec">Price on request</div>'}
         </div>
         <div class="prod-footer"><span class="cat-pill">${esc(furnLabel[p.cat])}</span>
           ${arrow}</div>
@@ -102,19 +112,19 @@ const features = data.features.map((f) => `
 const tabs = (cats) => ['<button class="ftab active" type="button" data-filter="all" aria-pressed="true">All</button>']
   .concat(cats.map(([id, label]) => `<button class="ftab" type="button" data-filter="${id}" aria-pressed="false">${esc(label)}</button>`)).join('\n      ');
 
-// JSON-LD (basic SEO): organisation + product list
+// JSON-LD (basic SEO): organisation + the priced linens list (only while linens are on sale)
 const ld = {
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'Organization', '@id': `https://${data.site}/#org`, name: 'Nex Group Supplies', url: `https://${data.site}/`, email: data.email, logo: `https://${data.site}/assets/img/logo.png`, parentOrganization: { '@type': 'Organization', name: 'Nexgroupe' } },
     { '@type': 'WebSite', '@id': `https://${data.site}/#site`, url: `https://${data.site}/`, name: 'Nex Group Supplies', publisher: { '@id': `https://${data.site}/#org` } },
-    {
+    ...(soon.linens ? [] : [{
       '@type': 'ItemList', name: 'Hotel linens & towels — wholesale case pricing',
       itemListElement: data.linens.map((p, i) => ({
         '@type': 'ListItem', position: i + 1,
         item: { '@type': 'Product', name: `${p.name} (case of 12)`, description: `${p.material}. ${p.craft}. Size ${p.size}. Bleached white. Sold by the case of 12.`, image: `https://${data.site}/assets/img/linens/${p.img}.jpg`, brand: { '@type': 'Brand', name: 'Nex Group Supplies' }, offers: { '@type': 'Offer', price: money(p.price * 12), priceCurrency: 'USD', availability: 'https://schema.org/InStock', url: `https://${data.site}/#linens` } },
       })),
-    },
+    }]),
   ],
 };
 
@@ -136,7 +146,10 @@ const rep = {
   EMAIL: data.email, SITE: data.site,
   JSONLD: JSON.stringify(ld).replace(/</g, '\\u003c'),
   DATA: JSON.stringify({
-    email: data.email, colors: data.colors, colorFallback: data.colorFallback, locks: data.locks, linens: data.linens,
+    email: data.email, colors: data.colors, colorFallback: data.colorFallback,
+    soon: { lock: soon.locks, linen: soon.linens, furn: soon.furniture }, // keyed by the cards' data-kind
+    locks: data.locks,
+    linens: soon.linens ? data.linens.map(({ price, ...rest }) => rest) : data.linens,
     furniture: data.furniture.map((p) => ({ name: p.name, label: furnLabel[p.cat], pics: furnPics(p).filter(Boolean).map((x) => ({ ...x, src: ver(x.src) })) })),
   }).replace(/</g, '\\u003c'),
   HERO_W: imgMeta.hero[0], HERO_H: imgMeta.hero[1], KC_W: imgMeta.keycards[0], KC_H: imgMeta.keycards[1], LOGO_W: imgMeta.logo[0], LOGO_H: imgMeta.logo[1],
