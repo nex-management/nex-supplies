@@ -73,7 +73,7 @@
   {"icon": "🔐", "name": "RFID Door Locks", "desc": "35 smart card lock models. Full system with software, encoders & key cards.", "live": true, "href": "#products"},
   {"icon": "🛏️", "name": "Linens & Towels", "desc": "300TC cotton sateen sheets, pillows, duvet inserts, mattress protectors and 528gsm towels.", "live": true, "href": "#linens"},
   {"icon": "🧴", "name": "Toiletries", "desc": "Shampoo, conditioner, body wash, soap bars — white-label or branded for your property.", "live": false},
-  {"icon": "🛋️", "name": "Furniture & FF&E", "desc": "Room furniture, lobby pieces, and fixtures. Direct factory pricing on bulk orders.", "live": false}
+  {"icon": "🛋️", "name": "Furniture & FF&E", "desc": "Beds, headboards, casegoods, seating, vanities, LED mirrors and lighting. Direct factory pricing on bulk orders.", "live": true, "href": "#furniture"}
  ],
  "why": [
   {"icon": "🏨", "title": "Hotel Operators Ourselves", "desc": "We run hotel properties in South Florida ourselves. We know exactly what works in real hotel operations — not just on paper."},
@@ -83,5 +83,31 @@
   {"icon": "📦", "title": "Bulk Wholesale", "desc": "Volume pricing for multi-property operators. The more rooms, the better the per-unit cost."},
   {"icon": "🤝", "title": "Operator-to-Operator", "desc": "You're talking to a hotel owner, not a sales rep. Fast responses, honest advice, no runaround."}
  ],
- "features": ["RFID / IC / Mifare compatible", "Full-color logo printing", "Guest, staff & master cards", "Min. 100 cards, free setup", "Works with all Nex lock series", "Ships within 7–10 business days"]
+ "features": ["RFID / IC / Mifare compatible", "Full-color logo printing", "Guest, staff & master cards", "Min. 100 cards, free setup", "Works with all Nex lock series", "Ships within 7–10 business days"],
+ "furnCats": [
+  ["bedroom", "Bedroom"],
+  ["casegoods", "Casegoods"],
+  ["seating", "Seating"],
+  ["bathroom", "Bathroom"],
+  ["lighting", "Lighting"],
+  ["accessories", "Accessories"]
+ ],
+ "furniture": [
+  {"id": "bed-platform", "cat": "bedroom", "name": "Hotel Bed Platform", "img": "hotel-bed-platform", "img2": "hotel-bed-platform-styled", "view2": "styled with headboard and bedding"},
+  {"id": "headboard", "cat": "bedroom", "name": "Headboard with Floating Nightstands", "img": "headboard-with-floating-nightstands"},
+  {"id": "sofa", "cat": "seating", "name": "Hotel Sleeper Sofa", "img": "hotel-sleeper-sofa", "img2": "hotel-sleeper-sofa-open", "pair": true},
+  {"id": "chair", "cat": "seating", "name": "Hotel Desk Chair", "img": "hotel-desk-chair"},
+  {"id": "wardrobe", "cat": "casegoods", "name": "Hotel Wardrobe", "img": "hotel-wardrobe"},
+  {"id": "desk", "cat": "casegoods", "name": "Hotel Desk with Microwave Cabinet", "img": "desk-microwave-2", "img2": "desk-microwave-1", "view2": "styled"},
+  {"id": "dresser", "cat": "casegoods", "name": "Three-Drawer Dresser", "img": "three-drawer-dresser"},
+  {"id": "luggage", "cat": "casegoods", "name": "Hotel Luggage Bench", "img": "hotel-luggage-bench"},
+  {"id": "sill", "cat": "casegoods", "name": "Wooden Window Sill / Shelf", "img": "wooden-window-sill-shelf"},
+  {"id": "panel", "cat": "casegoods", "name": "TV Wall Panel", "img": "tv-wall-panel"},
+  {"id": "ctable", "cat": "casegoods", "name": "C-Table / Side Table", "img": "c-table-side-table"},
+  {"id": "vanity", "cat": "bathroom", "name": "Hotel Bathroom Vanity", "img": "hotel-bathroom-vanity"},
+  {"id": "mirror-fl", "cat": "bathroom", "name": "Frameless LED Bathroom Mirror", "img": "frameless-led-bathroom-mirror"},
+  {"id": "mirror-bk", "cat": "bathroom", "name": "Black Frame LED Bathroom Mirror", "img": "black-frame-led-bathroom-mirror"},
+  {"id": "lamp", "cat": "lighting", "name": "Wall Lamp with Reading Light", "img": "wall-lamp-with-reading-light"},
+  {"id": "tray", "cat": "accessories", "name": "Hotel Amenity Tray", "img": "hotel-amenity-tray"}
+ ]
 }

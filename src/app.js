@@ -44,8 +44,8 @@
   function mailto(subject, lines) {
     return 'mailto:' + data.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join('\r\n'));
   }
-  function quote(href) {
-    var a = el('a', 'quote-btn', 'Request Wholesale Quote');
+  function quote(href, label) {
+    var a = el('a', 'quote-btn', label || 'Request Wholesale Quote');
     a.href = href;
     return a;
   }
@@ -61,8 +61,23 @@
 
   function open(card, viaKeyboard) {
     var i = +card.getAttribute('data-i');
+    var kind = card.getAttribute('data-kind');
     content.textContent = '';
-    if (card.getAttribute('data-kind') === 'lock') {
+    if (kind === 'furn') {
+      var f = data.furniture[i];
+      var pics = el('div', 'm-furn');
+      f.pics.forEach(function (x) {
+        var im = el('img');
+        im.src = x.src; im.alt = x.alt; im.width = x.w; im.height = x.h;
+        pics.appendChild(im);
+      });
+      content.appendChild(pics);
+      var ft = el('h3', null, f.name); ft.id = 'mTitle';
+      content.appendChild(ft);
+      content.appendChild(row('Category', f.label));
+      content.appendChild(row('Price', 'Quoted per project'));
+      content.appendChild(quote(mailto('Quote Request: ' + f.name, ['Hello,', '', "I'd like a quote for " + f.name + '.', '', '- Quantity:', '- Number of rooms:', '- Property name:', '', 'Thank you']), 'Request Quote'));
+    } else if (kind === 'lock') {
       var p = data.locks[i];
       var img = picture(card, p.id);
       img.className = 'm-img';

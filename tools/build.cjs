@@ -51,6 +51,29 @@ const linenCards = data.linens.map((p, i) => {
       </div>`;
 }).join('');
 
+// furniture cards; the second picture of the bed and the desk is shown only in the details dialog
+const furnLabel = Object.fromEntries(data.furnCats);
+const furnPics = (p) => {
+  const pic = (name, alt) => { const [w, h] = imgMeta.furniture[name]; return { src: `assets/img/furniture/${name}.jpg`, w, h, alt }; };
+  const first = pic(p.img, p.pair ? `${p.name}, closed` : p.name);
+  const second = p.img2 ? pic(p.img2, p.pair ? `${p.name}, open` : `${p.name}, ${p.view2 || 'second view'}`) : null;
+  return [first, second];
+};
+const furnCards = data.furniture.map((p, i) => {
+  const [a, b] = furnPics(p);
+  const img = (x) => `<img src="${x.src}" alt="${esc(x.alt)}" width="${x.w}" height="${x.h}" loading="lazy" decoding="async">`;
+  return `
+      <div class="product-card" data-kind="furn" data-i="${i}" data-cat="${p.cat}">
+        <div class="product-img furn-img${p.pair ? ' pair' : ''}">${img(a)}${p.pair ? img(b) : ''}</div>
+        <div class="product-body">
+          <h3 class="product-name"><button class="card-open" type="button" aria-haspopup="dialog">${esc(p.name)}</button></h3>
+          <div class="product-spec">Price on request</div>
+        </div>
+        <div class="prod-footer"><span class="cat-pill">${esc(furnLabel[p.cat])}</span>
+          ${arrow}</div>
+      </div>`;
+}).join('');
+
 const offerCards = data.offers.map((o) => {
   const inner = `
         <div class="cat-icon" aria-hidden="true">${o.icon}</div>
@@ -95,20 +118,6 @@ const ld = {
   ],
 };
 
-const QUOTE = 'Nex Group Supplies — Quote Request';
-const rep = {
-  LOCK_CARDS: lockCards, LINEN_CARDS: linenCards, OFFER_CARDS: offerCards, WHY_CARDS: whyCards, FEATURES: features,
-  LOCK_TABS: tabs(data.lockCats), LINEN_TABS: tabs(data.linenCats),
-  MAILTO_HERO: mailto(QUOTE),
-  MAILTO_QUOTE: mailto(QUOTE, "Hello,\n\nI'm interested in getting a wholesale quote for:\n\n- Property name:\n- Number of rooms:\n- Products needed:\n\nThank you"),
-  MAILTO_CARDS: mailto('Key Card Order', "Hello,\n\nI'd like to order custom key cards.\n\n- Hotel/Property name:\n- Quantity:\n- Logo file: (attach)\n\nThank you"),
-  EMAIL: data.email, SITE: data.site,
-  JSONLD: JSON.stringify(ld).replace(/</g, '\\u003c'),
-  DATA: JSON.stringify({ email: data.email, colors: data.colors, colorFallback: data.colorFallback, locks: data.locks, linens: data.linens }).replace(/</g, '\\u003c'),
-  HERO_W: imgMeta.hero[0], HERO_H: imgMeta.hero[1], KC_W: imgMeta.keycards[0], KC_H: imgMeta.keycards[1], LOGO_W: imgMeta.logo[0], LOGO_H: imgMeta.logo[1],
-};
-const fill = (tpl) => tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => { if (!(k in rep)) throw new Error('missing ' + k); return rep[k]; });
-
 // Pictures are cached by browsers for a year (see src/_headers), so every picture link carries a short
 // fingerprint of the file: replace a picture under the same name and its link changes by itself.
 const ver = (url) => {
@@ -116,6 +125,23 @@ const ver = (url) => {
   return url + '?v=' + crypto.createHash('sha1').update(fs.readFileSync(path.join(SRC, rel))).digest('hex').slice(0, 8);
 };
 const stamp = (page) => page.replace(/src="(\/?assets\/img\/[^"?]+)"/g, (m, url) => `src="${ver(url)}"`);
+
+const QUOTE = 'Nex Group Supplies — Quote Request';
+const rep = {
+  LOCK_CARDS: lockCards, LINEN_CARDS: linenCards, FURN_CARDS: furnCards, OFFER_CARDS: offerCards, WHY_CARDS: whyCards, FEATURES: features,
+  LOCK_TABS: tabs(data.lockCats), LINEN_TABS: tabs(data.linenCats), FURN_TABS: tabs(data.furnCats),
+  MAILTO_HERO: mailto(QUOTE),
+  MAILTO_QUOTE: mailto(QUOTE, "Hello,\n\nI'm interested in getting a wholesale quote for:\n\n- Property name:\n- Number of rooms:\n- Products needed:\n\nThank you"),
+  MAILTO_CARDS: mailto('Key Card Order', "Hello,\n\nI'd like to order custom key cards.\n\n- Hotel/Property name:\n- Quantity:\n- Logo file: (attach)\n\nThank you"),
+  EMAIL: data.email, SITE: data.site,
+  JSONLD: JSON.stringify(ld).replace(/</g, '\\u003c'),
+  DATA: JSON.stringify({
+    email: data.email, colors: data.colors, colorFallback: data.colorFallback, locks: data.locks, linens: data.linens,
+    furniture: data.furniture.map((p) => ({ name: p.name, label: furnLabel[p.cat], pics: furnPics(p).filter(Boolean).map((x) => ({ ...x, src: ver(x.src) })) })),
+  }).replace(/</g, '\\u003c'),
+  HERO_W: imgMeta.hero[0], HERO_H: imgMeta.hero[1], KC_W: imgMeta.keycards[0], KC_H: imgMeta.keycards[1], LOGO_W: imgMeta.logo[0], LOGO_H: imgMeta.logo[1],
+};
+const fill = (tpl) => tpl.replace(/\{\{(\w+)\}\}/g, (m, k) => { if (!(k in rep)) throw new Error('missing ' + k); return rep[k]; });
 
 const html = stamp(fill(fs.readFileSync(path.join(SRC, 'index.template.html'), 'utf8')));
 const notFound = stamp(fill(fs.readFileSync(path.join(SRC, '404.html'), 'utf8')));
@@ -141,7 +167,8 @@ if (process.argv.includes('--inline')) {
     .replace(/<script src="app.js[^>]*><\/script>/, () => `<script>${fs.readFileSync(path.join(DIST, 'app.js'), 'utf8')}</script>`)
     .replace(/<link rel="preload"[^>]*>\s*/g, '')
     .replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>\s*/g, '')
-    .replace(/src="(assets\/[^"]+)"/g, (m, rel) => `src="${dataUrl(rel)}"`);
+    .replace(/src="(assets\/[^"]+)"/g, (m, rel) => `src="${dataUrl(rel)}"`)
+    .replace(/"(assets\/img\/furniture\/[^"]+)"/g, (m, rel) => `"${dataUrl(rel)}"`);
   const out = path.join(ROOT, 'dist-preview'); fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'nex-group-supplies-preview.html'), one);
   console.log('preview', (one.length / 1024 / 1024).toFixed(2) + ' MB');

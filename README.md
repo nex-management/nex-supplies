@@ -21,12 +21,12 @@ Every production deploy costs Netlify credits, so collect changes on a branch, o
 
 | Path | What |
 | --- | --- |
-| `src/data.json` | All editable content: 35 lock models, 16 linens with piece prices, cards, key-card features, e-mail address |
+| `src/data.json` | All editable content: 35 lock models, 16 linens with piece prices, 16 furniture items, cards, key-card features, e-mail address |
 | `src/index.template.html` | Page skeleton (placeholders are filled by the build) |
 | `src/404.html` | Page shown for unknown addresses |
 | `src/styles.css` | Part 1 fonts, Part 2 the original rules (unchanged), Part 3 additions |
 | `src/app.js` | Category filters + details dialog |
-| `src/assets/img` | Original pictures (locks 400×300, linens 800×600), logo, share image |
+| `src/assets/img` | Original pictures (locks 400×300, linens 800×600, furniture as supplied), logo, share image |
 | `src/assets/fonts` | Manrope (variable, self-hosted, SIL OFL) |
 | `src/_headers` | Caching and security headers (Netlify) |
 | `tools/build.cjs` | Build script |
@@ -39,6 +39,9 @@ Every production deploy costs Netlify credits, so collect changes on a branch, o
   and add its size to `src/assets/img/meta.json`. Colour names must exist in `colors`.
 * Replace a picture: same file name, and update its size in `src/assets/img/meta.json` if it changed. The build adds a
   fingerprint to every picture link, so visitors get the new picture straight away even though pictures are cached for a year.
+* New furniture item: add it to `furniture` in `src/data.json` (category = one of `furnCats`), put its picture in
+  `src/assets/img/furniture/<name>.jpg` and add its size to `src/assets/img/meta.json`. `img2` is a second picture shown in the
+  details dialog (`view2` describes it for screen readers); `"pair": true` shows both pictures side by side on the card.
 * Contact address: `email` in `src/data.json`.
 * Adding an outside script, font or embed: allow its address in the `Content-Security-Policy` line of `src/_headers`,
   otherwise browsers will block it.
