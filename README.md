@@ -42,10 +42,11 @@ Every production deploy costs Netlify credits, so collect changes on a branch, o
 * New furniture item: add it to `furniture` in `src/data.json` (category = one of `furnCats`), put its picture in
   `src/assets/img/furniture/<name>.jpg` and add its size to `src/assets/img/meta.json`. `img2` is a second picture shown in the
   details dialog (`view2` describes it for screen readers); `"pair": true` shows both pictures side by side on the card.
-* "Coming Soon" mode: `"comingSoon": true` in `src/data.json` shows "Coming Soon" on every product card and in the details
-  dialog instead of prices and the quote button (prices are then also left out of the page code and the search-engine data).
-  Set it to `false` (or remove it) to put prices and quote buttons back. Section headings, the contact buttons and the
-  key-card order button are not affected.
+* "Coming Soon": `comingSoon` in `src/data.json` lists the sections that are not on sale yet, any of `"locks"`, `"linens"`,
+  `"furniture"` (for example `"comingSoon": ["linens", "furniture"]`). Their product cards and details dialog show
+  "Coming Soon" instead of prices and the quote button, and their prices are left out of the page code and the
+  search-engine data. Remove a section from the list (or use `[]`) to put its prices and quote buttons back. Section
+  headings, the category cards, the contact buttons and the key-card order button are not affected.
 * Contact address: `email` in `src/data.json`.
 * Adding an outside script, font or embed: allow its address in the `Content-Security-Policy` line of `src/_headers`,
   otherwise browsers will block it.

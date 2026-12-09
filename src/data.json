@@ -1,7 +1,7 @@
 {
  "email": "Mendy@nex-mgmt.com",
  "site": "supplies.nex-mgmt.com",
- "comingSoon": true,
+ "comingSoon": ["linens", "furniture"],
  "colors": {"Black": "#1c1c1e", "Silver": "#b8bcc4", "Gold": "#c9a227", "Red Bronze": "#8b4513", "Gun Black": "#2c2c2c", "Blue": "#2563eb", "Rose Gold": "#c9748f", "Teal": "#2a8080", "Bronze": "#a0522d"},
  "colorFallback": "#5a5c6a",
  "lockCats": [
