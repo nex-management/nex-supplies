@@ -63,7 +63,8 @@ CSP_SPY = "window.__csp=[];document.addEventListener('securitypolicyviolation',e
 LOCKS, LINENS, FURN = '[data-target="prodsGrid"]', '[data-target="linGrid"]', '[data-target="furnGrid"]'
 OPEN = "document.getElementById('modal').classList.contains('open')"
 ROWS = "[...document.querySelectorAll('#mContent .modal-row')].map(d=>d.textContent)"
-QUOTE = "decodeURIComponent(document.querySelector('#mContent .quote-btn').href)"
+# the dialog's quote link, or the text that replaces it in "Coming Soon" mode
+QUOTE = "(()=>{const q=document.querySelector('#mContent .quote-btn');if(q)return decodeURIComponent(q.href);const s=document.querySelector('#mContent .soon-btn');return s?s.textContent:null})()"
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(ignore_default_args=['--hide-scrollbars'])
@@ -72,6 +73,9 @@ with sync_playwright() as pw:
     errs = []; p.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); p.on('pageerror', lambda e: errs.append(str(e)))
     failed = []; p.on('requestfailed', lambda r: failed.append(r.url))
     resp = p.goto(URL, wait_until='load'); p.evaluate("document.documentElement.style.scrollBehavior='auto'")
+    # "Coming Soon" mode (src/data.json comingSoon: true): no prices and no quote buttons on any product
+    SOON = p.evaluate("JSON.parse(document.getElementById('catalog').textContent).soon === true")
+    print('MODE: ' + ('Coming Soon (products not on sale)' if SOON else 'on sale (prices + quote buttons)'))
     h = resp.headers
     if LOCAL or 'content-security-policy' in h:
         check('security headers sent', all(k in h for k in ('content-security-policy', 'x-content-type-options', 'referrer-policy', 'permissions-policy')), sorted(h))
@@ -90,7 +94,7 @@ with sync_playwright() as pw:
     check('lock dialog opens', p.evaluate(OPEN))
     t = p.evaluate("[document.getElementById('mTitle').textContent, document.querySelector('#mContent .m-desc').textContent, %s, [...document.querySelectorAll('#mContent .modal-cdot')].map(d=>d.textContent), %s]" % (ROWS, QUOTE))
     check('lock dialog content', t[0] == 'DSR723' and t[1] == 'Glass-look card panel with lever handle.' and t[2] == ['MaterialAluminum Alloy', 'Size300×75mm', 'ColorsGun Black / Red Bronze'] and t[3] == ['Gun Black', 'Red Bronze'], t)
-    check('lock quote e-mail', t[4] == MAIL + "?subject=Quote Request: DSR723&body=Hello,\r\n\r\nI'd like a wholesale quote for model DSR723.\r\n\r\n- Number of rooms / units:\r\n- Preferred color:\r\n- Property name:\r\n\r\nThank you", repr(t[4]))
+    check('lock quote e-mail' if not SOON else 'lock dialog: Coming Soon instead of the quote button', t[4] == ('Coming Soon' if SOON else MAIL + "?subject=Quote Request: DSR723&body=Hello,\r\n\r\nI'd like a wholesale quote for model DSR723.\r\n\r\n- Number of rooms / units:\r\n- Preferred color:\r\n- Property name:\r\n\r\nThank you"), repr(t[4]))
     check('dialog colour dots painted', p.evaluate("[...document.querySelectorAll('#mContent .modal-cdot span')].map(i=>getComputedStyle(i).backgroundColor)") == ['rgb(44, 44, 44)', 'rgb(139, 69, 19)'])
     check('dialog picture is the card picture', p.evaluate("(()=>{const m=document.querySelector('#mContent img');return m.naturalWidth>0&&m.src===document.querySelector('#prodsGrid .product-card:nth-child(3) img').src})()"))
     check('focus moved into the dialog, no ring after a mouse click', p.evaluate("document.activeElement.classList.contains('modal-close') && getComputedStyle(document.activeElement).outlineStyle==='none'"))
@@ -105,25 +109,25 @@ with sync_playwright() as pw:
     # dialog: linen
     p.click('#linGrid .product-card:nth-child(8)')
     t = p.evaluate("[document.getElementById('mTitle').textContent, %s, %s]" % (ROWS, QUOTE))
-    check('linen dialog content', t[0] == 'King Pillow' and t[1] == ['Size20×36"', 'MaterialCotton downproof 233TC shell, 1300g microfiber fill', 'FinishSatin piping', 'ColorBleached white', 'Case price (12 pcs)$110.04', 'Per piece$9.17'], t)
-    check('linen quote e-mail', t[2] == MAIL + "?subject=Quote Request: King Pillow&body=Hello,\r\n\r\nI'd like a wholesale quote for King Pillow (20×36\").\r\n\r\n- Quantity:\r\n- Number of rooms:\r\n- Property name:\r\n\r\nThank you", repr(t[2]))
+    check('linen dialog content' + (' (no prices)' if SOON else ''), t[0] == 'King Pillow' and t[1] == ['Size20×36"', 'MaterialCotton downproof 233TC shell, 1300g microfiber fill', 'FinishSatin piping', 'ColorBleached white'] + ([] if SOON else ['Case price (12 pcs)$110.04', 'Per piece$9.17']), t)
+    check('linen quote e-mail' if not SOON else 'linen dialog: Coming Soon instead of the quote button', t[2] == ('Coming Soon' if SOON else MAIL + "?subject=Quote Request: King Pillow&body=Hello,\r\n\r\nI'd like a wholesale quote for King Pillow (20×36\").\r\n\r\n- Quantity:\r\n- Number of rooms:\r\n- Property name:\r\n\r\nThank you"), repr(t[2]))
     p.click('.modal-close'); check('✕ closes', p.evaluate('!' + OPEN))
     # dialog: furniture - bed (second picture only in the dialog), sofa (two pictures on the card), wardrobe (one picture)
     FPICS = "[...document.querySelectorAll('#mContent .m-furn img')].map(i=>[i.alt, i.naturalWidth>0 || !i.complete])"
     p.click('#furnGrid .product-card:nth-child(1)')
     t = p.evaluate("[document.getElementById('mTitle').textContent, %s, %s, %s]" % (ROWS, QUOTE, FPICS))
-    check('furniture dialog content', t[0] == 'Hotel Bed Platform' and t[1] == ['CategoryBedroom', 'PriceQuoted per project'], t[:2])
-    check('furniture quote e-mail', t[2] == MAIL + "?subject=Quote Request: Hotel Bed Platform&body=Hello,\r\n\r\nI'd like a quote for Hotel Bed Platform.\r\n\r\n- Quantity:\r\n- Number of rooms:\r\n- Property name:\r\n\r\nThank you", repr(t[2]))
+    check('furniture dialog content' + (' (no price)' if SOON else ''), t[0] == 'Hotel Bed Platform' and t[1] == ['CategoryBedroom'] + ([] if SOON else ['PriceQuoted per project']), t[:2])
+    check('furniture quote e-mail' if not SOON else 'furniture dialog: Coming Soon instead of the quote button', t[2] == ('Coming Soon' if SOON else MAIL + "?subject=Quote Request: Hotel Bed Platform&body=Hello,\r\n\r\nI'd like a quote for Hotel Bed Platform.\r\n\r\n- Quantity:\r\n- Number of rooms:\r\n- Property name:\r\n\r\nThank you"), repr(t[2]))
     p.wait_for_function("[...document.querySelectorAll('#mContent .m-furn img')].every(i=>i.complete && i.naturalWidth>0)", timeout=10000)
     check('furniture dialog: both pictures of the bed', p.evaluate("[...document.querySelectorAll('#mContent .m-furn img')].map(i=>i.alt)") == ['Hotel Bed Platform', 'Hotel Bed Platform, styled with headboard and bedding'])
-    check('furniture dialog: button label', p.evaluate("document.querySelector('#mContent .quote-btn').textContent") == 'Request Quote')
+    check('furniture dialog: button label', p.evaluate("document.querySelector('#mContent .quote-btn, #mContent .soon-btn').textContent") == ('Coming Soon' if SOON else 'Request Quote'))
     p.keyboard.press('Escape')
     check('sofa card shows the sofa closed and open', p.evaluate("[...document.querySelectorAll('#furnGrid .product-card:nth-child(3) img')].map(i=>i.alt)") == ['Hotel Sleeper Sofa, closed', 'Hotel Sleeper Sofa, open'])
     p.click('#furnGrid .product-card:nth-child(5)'); p.wait_for_timeout(200)
     check('single-picture item: one picture in the dialog', p.evaluate("[...document.querySelectorAll('#mContent .m-furn img')].map(i=>i.alt)") == ['Hotel Wardrobe'])
     p.keyboard.press('Escape')
-    fspec = p.evaluate("[...document.querySelectorAll('#furnGrid .product-card')].map(c=>[c.querySelector('.product-spec').textContent, c.querySelector('.cat-pill').textContent])")
-    check('furniture cards: price on request + category', all(x[0] == 'Price on request' for x in fspec) and [x[1] for x in fspec].count('Casegoods') == 7, fspec[:3])
+    fspec = p.evaluate("[...document.querySelectorAll('#furnGrid .product-card')].map(c=>[c.querySelector('.product-spec, .soon-tag').textContent, c.querySelector('.cat-pill').textContent])")
+    check('furniture cards: %s + category' % ('Coming Soon' if SOON else 'price on request'), all(x[0] == ('Coming Soon' if SOON else 'Price on request') for x in fspec) and [x[1] for x in fspec].count('Casegoods') == 7, fspec[:3])
     # keyboard only: Tab to a card, Enter opens, Escape returns with a visible ring
     p.evaluate("document.querySelector('#linGrid .product-card:nth-child(1) .card-open').focus()"); p.keyboard.press('Tab'); p.keyboard.press('Enter')
     check('Enter on a card opens its details, close button shows its ring', p.evaluate(OPEN + " && document.getElementById('mTitle').textContent==='Hand Towel' && getComputedStyle(document.activeElement).outlineStyle==='solid'"))
@@ -132,8 +136,14 @@ with sync_playwright() as pw:
     p.keyboard.press('Space'); check('Space on a card opens its details', p.evaluate(OPEN)); p.keyboard.press('Escape')
 
     # prices on the cards
-    prices = p.evaluate("[...document.querySelectorAll('#linGrid .product-card')].map(c=>[c.querySelector('.product-name').textContent, c.querySelector('.lin-price').textContent.trim(), c.querySelector('.lin-piece').textContent])")
-    check('linen prices', prices[0] == ['Bath Towel', '$67.32 / case of 12', '$5.61 per piece'] and prices[5] == ['King Flat Sheet', '$181.80 / case of 12', '$15.15 per piece'] and prices[13] == ['Double Pillow', '$97.20 / case of 12', '$8.10 per piece'], (prices[0], prices[5], prices[13]))
+    if SOON:
+        tags = p.evaluate("[...document.querySelectorAll('.product-card')].map(c=>{const t=c.querySelector('.soon-tag');return t?t.textContent:null})")
+        check('every product card says Coming Soon (%d cards)' % len(tags), len(tags) == 67 and all(t == 'Coming Soon' for t in tags), tags.count('Coming Soon'))
+        leak = p.evaluate("""[document.querySelectorAll('.lin-price,.lin-piece,.quote-btn').length, /per piece|case of 12<|Price on request|Quoted per project/.test(document.querySelector('main').innerHTML), /"price"/.test(document.getElementById('catalog').textContent), /Offer|ItemList/.test(document.querySelector('script[type="application/ld+json"]').textContent)]""")
+        check('no price anywhere: cards, dialogs data, structured data', leak == [0, False, False, False], leak)
+    else:
+        prices = p.evaluate("[...document.querySelectorAll('#linGrid .product-card')].map(c=>[c.querySelector('.product-name').textContent, c.querySelector('.lin-price').textContent.trim(), c.querySelector('.lin-piece').textContent])")
+        check('linen prices', prices[0] == ['Bath Towel', '$67.32 / case of 12', '$5.61 per piece'] and prices[5] == ['King Flat Sheet', '$181.80 / case of 12', '$15.15 per piece'] and prices[13] == ['Double Pillow', '$97.20 / case of 12', '$8.10 per piece'], (prices[0], prices[5], prices[13]))
 
     # links
     links = p.evaluate("[...document.querySelectorAll('a[href]')].map(a=>[a.textContent.trim().replace(/\\s+/g,' ').slice(0,24), a.getAttribute('href')])")

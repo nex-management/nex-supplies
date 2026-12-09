@@ -45,6 +45,7 @@
     return 'mailto:' + data.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(lines.join('\r\n'));
   }
   function quote(href, label) {
+    if (data.soon) return el('div', 'soon-btn', 'Coming Soon'); // products not on sale yet: no prices, no quote button
     var a = el('a', 'quote-btn', label || 'Request Wholesale Quote');
     a.href = href;
     return a;
@@ -75,7 +76,7 @@
       var ft = el('h3', null, f.name); ft.id = 'mTitle';
       content.appendChild(ft);
       content.appendChild(row('Category', f.label));
-      content.appendChild(row('Price', 'Quoted per project'));
+      if (!data.soon) content.appendChild(row('Price', 'Quoted per project'));
       content.appendChild(quote(mailto('Quote Request: ' + f.name, ['Hello,', '', "I'd like a quote for " + f.name + '.', '', '- Quantity:', '- Number of rooms:', '- Property name:', '', 'Thank you']), 'Request Quote'));
     } else if (kind === 'lock') {
       var p = data.locks[i];
@@ -109,8 +110,10 @@
       content.appendChild(row('Material', n.material, 'm-right'));
       content.appendChild(row('Finish', n.craft));
       content.appendChild(row('Color', 'Bleached white'));
-      content.appendChild(row('Case price (12 pcs)', money(n.price * 12), 'm-gold'));
-      content.appendChild(row('Per piece', money(n.price)));
+      if (!data.soon) {
+        content.appendChild(row('Case price (12 pcs)', money(n.price * 12), 'm-gold'));
+        content.appendChild(row('Per piece', money(n.price)));
+      }
       content.appendChild(quote(mailto('Quote Request: ' + n.name, ['Hello,', '', "I'd like a wholesale quote for " + n.name + ' (' + n.size + ').', '', '- Quantity:', '- Number of rooms:', '- Property name:', '', 'Thank you'])));
     }
     lastFocus = card.querySelector('.card-open');
