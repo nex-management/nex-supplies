@@ -60,7 +60,7 @@ def check(name, cond, extra=''):
     ok = ok and bool(cond)
 
 CSP_SPY = "window.__csp=[];document.addEventListener('securitypolicyviolation',e=>window.__csp.push(e.violatedDirective+' '+e.blockedURI))"
-LOCKS, LINENS = '[data-target="prodsGrid"]', '[data-target="linGrid"]'
+LOCKS, LINENS, FURN = '[data-target="prodsGrid"]', '[data-target="linGrid"]', '[data-target="furnGrid"]'
 OPEN = "document.getElementById('modal').classList.contains('open')"
 ROWS = "[...document.querySelectorAll('#mContent .modal-row')].map(d=>d.textContent)"
 QUOTE = "decodeURIComponent(document.querySelector('#mContent .quote-btn').href)"
@@ -76,12 +76,14 @@ with sync_playwright() as pw:
     if LOCAL or 'content-security-policy' in h:
         check('security headers sent', all(k in h for k in ('content-security-policy', 'x-content-type-options', 'referrer-policy', 'permissions-policy')), sorted(h))
     vis = lambda grid: p.evaluate("g=>[...document.querySelectorAll('#'+g+' .product-card')].filter(c=>!c.hidden).length", grid)
-    check('35 lock cards, 16 linen cards', vis('prodsGrid') == 35 and vis('linGrid') == 16, (vis('prodsGrid'), vis('linGrid')))
+    check('35 lock cards, 16 linen cards, 16 furniture cards', vis('prodsGrid') == 35 and vis('linGrid') == 16 and vis('furnGrid') == 16, (vis('prodsGrid'), vis('linGrid'), vis('furnGrid')))
     for f, n in (('panel', 25), ('slim', 3), ('compact', 5), ('induction', 2), ('all', 35)):
         p.click('%s [data-filter="%s"]' % (LOCKS, f)); check('lock filter %s -> %d' % (f, n), vis('prodsGrid') == n, vis('prodsGrid'))
     for f, n in (('towels', 4), ('king', 6), ('double', 6), ('all', 16)):
         p.click('%s [data-filter="%s"]' % (LINENS, f)); check('linen filter %s -> %d' % (f, n), vis('linGrid') == n, vis('linGrid'))
-    check('one active tab per group', p.evaluate("document.querySelectorAll('.ftab.active').length") == 2)
+    for f, n in (('bedroom', 2), ('casegoods', 7), ('seating', 2), ('bathroom', 3), ('lighting', 1), ('accessories', 1), ('all', 16)):
+        p.click('%s [data-filter="%s"]' % (FURN, f)); check('furniture filter %s -> %d' % (f, n), vis('furnGrid') == n, vis('furnGrid'))
+    check('one active tab per group', p.evaluate("document.querySelectorAll('.ftab.active').length") == 3)
 
     # dialog: lock, opened with the mouse
     p.click('#prodsGrid .product-card:nth-child(3)')
@@ -106,6 +108,22 @@ with sync_playwright() as pw:
     check('linen dialog content', t[0] == 'King Pillow' and t[1] == ['Size20×36"', 'MaterialCotton downproof 233TC shell, 1300g microfiber fill', 'FinishSatin piping', 'ColorBleached white', 'Case price (12 pcs)$110.04', 'Per piece$9.17'], t)
     check('linen quote e-mail', t[2] == MAIL + "?subject=Quote Request: King Pillow&body=Hello,\r\n\r\nI'd like a wholesale quote for King Pillow (20×36\").\r\n\r\n- Quantity:\r\n- Number of rooms:\r\n- Property name:\r\n\r\nThank you", repr(t[2]))
     p.click('.modal-close'); check('✕ closes', p.evaluate('!' + OPEN))
+    # dialog: furniture - bed (second picture only in the dialog), sofa (two pictures on the card), wardrobe (one picture)
+    FPICS = "[...document.querySelectorAll('#mContent .m-furn img')].map(i=>[i.alt, i.naturalWidth>0 || !i.complete])"
+    p.click('#furnGrid .product-card:nth-child(1)')
+    t = p.evaluate("[document.getElementById('mTitle').textContent, %s, %s, %s]" % (ROWS, QUOTE, FPICS))
+    check('furniture dialog content', t[0] == 'Hotel Bed Platform' and t[1] == ['CategoryBedroom', 'PriceQuoted per project'], t[:2])
+    check('furniture quote e-mail', t[2] == MAIL + "?subject=Quote Request: Hotel Bed Platform&body=Hello,\r\n\r\nI'd like a quote for Hotel Bed Platform.\r\n\r\n- Quantity:\r\n- Number of rooms:\r\n- Property name:\r\n\r\nThank you", repr(t[2]))
+    p.wait_for_function("[...document.querySelectorAll('#mContent .m-furn img')].every(i=>i.complete && i.naturalWidth>0)", timeout=10000)
+    check('furniture dialog: both pictures of the bed', p.evaluate("[...document.querySelectorAll('#mContent .m-furn img')].map(i=>i.alt)") == ['Hotel Bed Platform', 'Hotel Bed Platform, styled with headboard and bedding'])
+    check('furniture dialog: button label', p.evaluate("document.querySelector('#mContent .quote-btn').textContent") == 'Request Quote')
+    p.keyboard.press('Escape')
+    check('sofa card shows the sofa closed and open', p.evaluate("[...document.querySelectorAll('#furnGrid .product-card:nth-child(3) img')].map(i=>i.alt)") == ['Hotel Sleeper Sofa, closed', 'Hotel Sleeper Sofa, open'])
+    p.click('#furnGrid .product-card:nth-child(5)'); p.wait_for_timeout(200)
+    check('single-picture item: one picture in the dialog', p.evaluate("[...document.querySelectorAll('#mContent .m-furn img')].map(i=>i.alt)") == ['Hotel Wardrobe'])
+    p.keyboard.press('Escape')
+    fspec = p.evaluate("[...document.querySelectorAll('#furnGrid .product-card')].map(c=>[c.querySelector('.product-spec').textContent, c.querySelector('.cat-pill').textContent])")
+    check('furniture cards: price on request + category', all(x[0] == 'Price on request' for x in fspec) and [x[1] for x in fspec].count('Casegoods') == 7, fspec[:3])
     # keyboard only: Tab to a card, Enter opens, Escape returns with a visible ring
     p.evaluate("document.querySelector('#linGrid .product-card:nth-child(1) .card-open').focus()"); p.keyboard.press('Tab'); p.keyboard.press('Enter')
     check('Enter on a card opens its details, close button shows its ring', p.evaluate(OPEN + " && document.getElementById('mTitle').textContent==='Hand Towel' && getComputedStyle(document.activeElement).outlineStyle==='solid'"))
@@ -126,17 +144,19 @@ with sync_playwright() as pw:
     check('hero quote e-mail', by['Request Quote'] == MAIL + '?subject=Nex Group Supplies — Quote Request', by['Request Quote'])
     check('key-card order e-mail', by['Order Custom Cards'] == MAIL + "?subject=Key Card Order&body=Hello,\r\n\r\nI'd like to order custom key cards.\r\n\r\n- Hotel/Property name:\r\n- Quantity:\r\n- Logo file: (attach)\r\n\r\nThank you", repr(by['Order Custom Cards']))
     check('contact e-mail', by['Email for a Quote'] == MAIL + "?subject=Nex Group Supplies — Quote Request&body=Hello,\r\n\r\nI'm interested in getting a wholesale quote for:\r\n\r\n- Property name:\r\n- Number of rooms:\r\n- Products needed:\r\n\r\nThank you", repr(by['Email for a Quote']))
-    check('footer contact + category links', by['Contact'] == MAIL and [h for _, h in links if _.startswith(('🔐', '🛏'))] == ['#products', '#linens'], (by['Contact'], [h for _, h in links if _.startswith(('🔐', '🛏'))]))
+    cat_links = [h for _, h in links if _.startswith(('🔐', '🛏', '🛋'))]
+    check('footer contact + category links', by['Contact'] == MAIL and cat_links == ['#products', '#linens', '#furniture'], (by['Contact'], cat_links))
+    check('menu link to furniture', p.evaluate("!!document.querySelector('.nav-links a[href=\"#furniture\"]')"))
     print('   links:', links)
     imgs = p.evaluate("[...document.images].filter(i=>!i.alt).length")
     check('images have alt text', imgs == 0, imgs)
-    check('one h1, six section headings, every product name is a heading with a button', p.evaluate("[document.querySelectorAll('h1').length, document.querySelectorAll('h2').length, document.querySelectorAll('h3.product-name > button.card-open').length]") == [1, 6, 51])
+    check('one h1, seven section headings, every product name is a heading with a button', p.evaluate("[document.querySelectorAll('h1').length, document.querySelectorAll('h2').length, document.querySelectorAll('h3.product-name > button.card-open').length]") == [1, 7, 67])
     # every picture: fingerprinted link, loads, cached for a year
     p.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i=>i.loading='eager')")
     p.wait_for_function("[...document.images].every(i=>i.complete)", timeout=20000)
     pics = p.evaluate("[...document.images].filter(i=>!i.closest('#mContent')).map(i=>[i.getAttribute('src'), i.naturalWidth])")
     bad = [s for s, w in pics if w == 0 or '?v=' not in s]
-    check('%d pictures load, each with a fingerprinted link' % len(pics), len(pics) == 55 and not bad, bad or len(pics))
+    check('%d pictures load, each with a fingerprinted link' % len(pics), len(pics) == 72 and not bad, bad or len(pics))
     if LOCAL:
         r = p.request.get(URL + pics[5][0]); cc = r.headers.get('cache-control', '')
         check('pictures cached for a year', r.status == 200 and 'max-age=31536000' in cc and 'immutable' in cc, (r.status, cc))
@@ -144,8 +164,9 @@ with sync_playwright() as pw:
     check('no console errors / failed requests', not errs and not failed, (errs, failed))
     check('nothing blocked by the security policy', p.evaluate("window.__csp") == [], p.evaluate("window.__csp"))
     # menu link: the section's label must stay visible below the sticky bar
-    p.click('.nav-links a[href="#linens"]'); p.wait_for_timeout(300)
-    y = p.evaluate("[document.querySelector('nav').getBoundingClientRect().bottom, document.querySelector('#linens .section-label').getBoundingClientRect().top]"); check('menu link: section label visible below the bar', y[1] > y[0] + 8, y)
+    for sec in ('linens', 'furniture'):
+        p.click('.nav-links a[href="#%s"]' % sec); p.wait_for_timeout(300)
+        y = p.evaluate("s=>[document.querySelector('nav').getBoundingClientRect().bottom, document.querySelector('#'+s+' .section-label').getBoundingClientRect().top]", sec); check('menu link %s: section label visible below the bar' % sec, y[1] > y[0] + 8, y)
     # responsive: no horizontal overflow at common widths
     for w in (320, 360, 390, 414, 768, 820, 1024, 1280, 1920):
         p.set_viewport_size({'width': w, 'height': 800}); p.wait_for_timeout(120)

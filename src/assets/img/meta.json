@@ -194,5 +194,83 @@
  "logo": [
   400,
   266
- ]
+ ],
+ "furniture": {
+  "black-frame-led-bathroom-mirror": [
+   1000,
+   656
+  ],
+  "c-table-side-table": [
+   900,
+   741
+  ],
+  "desk-microwave-1": [
+   967,
+   639
+  ],
+  "desk-microwave-2": [
+   974,
+   559
+  ],
+  "frameless-led-bathroom-mirror": [
+   914,
+   1000
+  ],
+  "headboard-with-floating-nightstands": [
+   822,
+   508
+  ],
+  "hotel-amenity-tray": [
+   700,
+   483
+  ],
+  "hotel-bathroom-vanity": [
+   827,
+   680
+  ],
+  "hotel-bed-platform-styled": [
+   1000,
+   563
+  ],
+  "hotel-bed-platform": [
+   885,
+   667
+  ],
+  "hotel-desk-chair": [
+   503,
+   700
+  ],
+  "hotel-luggage-bench": [
+   700,
+   494
+  ],
+  "hotel-sleeper-sofa-open": [
+   1000,
+   608
+  ],
+  "hotel-sleeper-sofa": [
+   700,
+   388
+  ],
+  "hotel-wardrobe": [
+   483,
+   1000
+  ],
+  "three-drawer-dresser": [
+   700,
+   481
+  ],
+  "tv-wall-panel": [
+   923,
+   884
+  ],
+  "wall-lamp-with-reading-light": [
+   504,
+   700
+  ],
+  "wooden-window-sill-shelf": [
+   1000,
+   384
+  ]
+ }
 }

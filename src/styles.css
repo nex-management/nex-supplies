@@ -426,16 +426,21 @@ footer{
 .lin-img{height:200px;background:linear-gradient(160deg,#1d1a20,#121014);display:flex;align-items:center;justify-content:center}
 .lin-img svg{width:100%;height:100%}
 
+/* furniture (added to the original page on 9 Dec 2026) */
+.furn-img{height:220px;background:#fff;display:flex;align-items:center;justify-content:center}
+.furn-img img{width:100%;height:100%;object-fit:contain;display:block;padding:12px;box-sizing:border-box}
+
 /* ═══════════ Part 3 — additions ═══════════ */
 
 /* rules the original carried as inline styles (same declarations) */
 .wrap{max-width:1200px;margin:0 auto}
 .soft{color:var(--fg2);font-weight:400}
 .gold-t{color:var(--gold)}
-#linens{border-top:1px solid var(--border)}
+#linens,#furniture{border-top:1px solid var(--border)}
 .lin-img img{display:block}
 .lin-piece{font-size:12px;color:var(--fg2);margin-top:2px}
-.lin-note{margin-top:28px;font-size:13px;color:var(--fg3);line-height:1.6}
+.lin-note,.furn-note{margin-top:28px;font-size:13px;color:var(--fg3);line-height:1.6}
+.furn-img.pair img{width:50%;padding:4px}
 .kc-wrap{margin-top:48px}
 .kc-sample{border-radius:16px;overflow:hidden;border:1px solid var(--border);background:var(--card);margin-bottom:32px;max-width:800px;margin-left:auto;margin-right:auto}
 .kc-sample img{width:100%;height:auto;display:block}
@@ -451,6 +456,9 @@ footer{
 .m-img{width:100%;height:auto;border-radius:10px;margin:8px 0 18px;background:#fff;display:block}
 .m-pic{border-radius:10px;overflow:hidden;margin:8px 0 18px}
 .m-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.m-furn{border-radius:10px;overflow:hidden;margin:8px 0 18px;background:#fff}
+.m-furn img{width:100%;height:auto;display:block}
+.m-furn img+img{border-top:1px solid #eee}
 .m-desc{color:var(--fg2);font-size:14px;margin:8px 0 20px}
 .m-right{text-align:right;max-width:60%}
 .m-gold{color:var(--gold2)}
